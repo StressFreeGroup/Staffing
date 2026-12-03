@@ -26,13 +26,18 @@ export default function TalentNetwork() {
         const mktsRes = await sbFetch('/markets?select=*&order=name')
         const mkts = await mktsRes.json()
 
-        // Talent market counts
-        const talentRes = await sbFetch('/talent?select=market_id&market_id=not.is.null')
-        const talent = await talentRes.json()
-        const c = {}
-        if (Array.isArray(talent)) {
-          for (const t of talent) c[t.market_id] = (c[t.market_id] || 0) + 1
+        // Talent market counts — paginate to get all rows
+        let allTalent = [], from = 0
+        while (true) {
+          const talentRes = await sbFetch(`/talent?select=market_id&market_id=not.is.null&offset=${from}&limit=1000`)
+          const batch = await talentRes.json()
+          if (!Array.isArray(batch) || batch.length === 0) break
+          allTalent = allTalent.concat(batch)
+          if (batch.length < 1000) break
+          from += batch.length
         }
+        const c = {}
+        for (const t of allTalent) c[t.market_id] = (c[t.market_id] || 0) + 1
 
         // Total count
         const countRes = await sbFetch('/talent?select=id&limit=0', { Prefer: 'count=exact' })
@@ -66,7 +71,7 @@ export default function TalentNetwork() {
         {/* Stats bar */}
         <div className={`${s.statsBar} visible`}>
           <div className={s.statBox}><strong>{markets.length}</strong><span>Markets</span></div>
-          <div className={s.statBox}><strong>{totalStaffed.toLocaleString()}</strong><span>Staffed Now</span></div>
+          <div className={s.statBox}><strong>{totalStaffed.toLocaleString()}</strong><span>Market-Ready</span></div>
           <div className={s.statBox}><strong>{total.toLocaleString()}</strong><span>Total Talent</span></div>
           <div className={s.statBox}><strong>50</strong><span>States + DC</span></div>
         </div>
