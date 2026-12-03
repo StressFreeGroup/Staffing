@@ -55,7 +55,7 @@ export default function Navbar({ home = true }) {
         </div>
 
         <a href={home ? '#top' : '/'} className={s.logo} aria-label="Stress Free Staffing — home">
-          <img src="/brand/logo-wordmark.webp" alt="Stress Free Staffing Nationwide" width="560" height="189" />
+          <img src="/brand/logo-full.webp" alt="Stress Free Staffing Nationwide" width="600" height="300" />
         </a>
         <nav aria-label="Primary">
           <ul id="nav-menu" className={`${s.links} ${open ? s.open : ''}`}>

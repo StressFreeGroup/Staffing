@@ -1,6 +1,6 @@
 import s from './Staffing.module.css'
 
-const roles = ['Brand Ambassadors', 'Promotional Models', 'Trade Show Spokesmodels', 'Product Demonstrators', 'Team Leads', 'Event & Market Managers', 'Street & Guerrilla Teams', 'Hosts & Hostesses', 'Emcees, DJs & Talent', 'Bartenders', 'Drivers', 'Set-Up & Strike Crew', 'Account Coordinators', 'Educators & Trainers']
+const roles = ['Brand Ambassadors', 'Promotional Models', 'Trade Show Spokesmodels', 'Product Demonstrators', 'Team Leads', 'Event & Market Managers', 'Street & Guerrilla Teams', 'Hosts & Hostesses', 'Emcees, DJs & Talent', 'Bartenders & Mixologists', 'Drivers', 'Set-Up & Strike Crew', 'Account Coordinators', 'Educators & Trainers', 'Sampling Specialists', 'Festival & Concert Crews']
 
 const steps = [
   ['Sourced', 'From a database of 20,000+ vetted professionals in every major U.S. market.'],
@@ -25,9 +25,9 @@ export default function Staffing() {
         </div>
         <div className="reveal">
           <div className={s.photos}>
-            <img src="/work/celsius-cheers.webp" width="1400" height="933" alt="Celsius ambassadors toasting at their booth" loading="lazy" />
-            <img src="/work/boost-truck-staff.webp" width="1400" height="1050" alt="Boost Mobile brand ambassadors at the taco truck" loading="lazy" />
-            <img src="/work/dunkin-team.webp" width="1400" height="1050" alt="Dunkin' marathon team" loading="lazy" />
+            <img src="/work/celsius-cheers.webp" width="1400" height="933" alt="Celsius brand ambassadors at a trade show booth — experiential marketing staffing" loading="lazy" />
+            <img src="/work/boost-truck-staff.webp" width="1400" height="1050" alt="Boost Mobile brand ambassadors at a mobile tour taco truck activation" loading="lazy" />
+            <img src="/work/dunkin-team.webp" width="1400" height="1050" alt="Dunkin' Donuts marathon event staffing team — corporate event and sports staffing" loading="lazy" />
           </div>
           <h3 className={s.rolesTitle}>Roles we staff</h3>
           <ul className={s.roles}>{roles.map((r) => <li key={r}>{r}</li>)}</ul>

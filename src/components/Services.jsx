@@ -12,7 +12,7 @@ const data = [
   { icon: 'report', t: 'Reporting & Recaps', d: 'GPS-verified shifts, photo check-ins, inventory reconciliation and post-event recaps with real numbers.' },
 ]
 
-const venues = ['Festivals & concerts', 'Trade shows & expos', 'Sporting events', 'College campuses', 'Retail & grocery', 'Nightlife & VIP', 'Conventions', 'Street teams', 'Corporate events', 'Product launches']
+const venues = ['Festivals & concerts', 'Trade shows & expos', 'Conventions & conferences', 'Sporting events', 'College campuses', 'Retail & grocery', 'Nightlife & VIP', 'Street teams', 'Corporate events', 'Product launches', 'Campouts & outdoor events', 'Food & beverage tastings', 'Spirits & on-premise', 'Technology demos']
 
 export default function Services() {
   return (

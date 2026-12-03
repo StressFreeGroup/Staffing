@@ -13,18 +13,26 @@ export default function About() {
     <section className="section" id="about">
       <div className={`container ${s.grid}`}>
         <div className={`${s.photo} reveal`}>
-          <img src="/work/remy-team.webp" width="1400" height="933" alt="Event hosts at a Rémy Martin VIP night" loading="lazy" />
-          <img className={s.inset} src="/work/aqua-lineup.webp" width="1400" height="788" alt="AQUAhydrate sampling team" loading="lazy" />
+          <img src="/work/remy-team.webp" width="1400" height="933" alt="Event hosts at a Rémy Martin VIP nightlife activation — spirits promotion staffing" loading="lazy" />
+          <img className={s.inset} src="/work/aqua-lineup.webp" width="1400" height="788" alt="AQUAhydrate sampling team at a food and beverage brand activation" loading="lazy" />
         </div>
         <div className="reveal">
           <span className="eyebrow">Why Stress Free</span>
           <h2 className="h2">Twenty-five years of field experience, <em>none of the stress.</em></h2>
           <p className="lede">
-            Stress Free Staffing &amp; Events is the staffing and experiential division of{' '}
+            Stress Free Staffing &amp; Events is the staffing and experiential marketing division of{' '}
             <a className={s.link} href="https://www.stressfreegroup.com" target="_blank" rel="noreferrer">Stress Free Group LLC</a>.
-            It's built on the playbook founder Michael Katz developed running Alternative Brand Marketing in New York
-            and managing national programs for agencies like Red Peg, Revolution and Massive Media — hundreds of
-            activations, from street teams to festival builds.
+            Built on the combined legacy of <strong>Alternative Brand Marketing</strong> and <strong>Stateside Staffing</strong>,
+            it carries 25+ years of hands-on campaign expertise — from street teams and guerilla marketing in New York
+            to nationwide sampling programs, festival activations, trade shows, conventions, concerts, campouts, corporate
+            events, retail demos, tastings, on and off premise promotions, nightlife, spirits, food &amp; beverage, technology
+            demonstrations, education and training programs.
+          </p>
+          <p className="lede">
+            Founder Michael Katz built this playbook running campaigns for agencies like Red Peg, Revolution and Massive Media —
+            hundreds of activations helping brands build awareness, drive customer loyalty, increase sales and revenue growth,
+            and gain exposure in markets across the country. Now, that entire operation is united under one brand, purpose-built
+            for the modern era of experiential marketing.
           </p>
           <div className={s.points}>
             {points.map((p) => (

@@ -1,7 +1,7 @@
 .nav { position: fixed; top: 34px; left: 0; right: 0; z-index: 50; background: rgba(255,255,255,0.86); backdrop-filter: saturate(160%) blur(12px); -webkit-backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid transparent; transition: border-color 0.3s, box-shadow 0.3s; }
 .scrolled { border-bottom-color: var(--line); box-shadow: 0 6px 24px rgba(28,16,35,0.05); }
-.inner { display: flex; align-items: center; justify-content: space-between; height: 76px; }
-.logo img { height: 46px; width: auto; }
+.inner { display: flex; align-items: center; justify-content: space-between; height: 84px; }
+.logo img { height: 62px; width: auto; }
 .links { display: flex; align-items: center; gap: 2rem; list-style: none; }
 .links a { font-family: var(--display); font-weight: 700; font-size: 0.85rem; color: var(--muted); transition: color 0.2s; }
 .links a:hover { color: var(--purple); }
@@ -47,5 +47,5 @@
   .open { opacity: 1; transform: none; pointer-events: auto; }
   .links li a { display: block; padding: 0.9rem 0; font-size: 1rem; border-bottom: 1px solid var(--lav-2); }
   .links li:last-child a { margin-top: 1rem; text-align: center; justify-content: center; border: 0; }
-  .logo img { height: 40px; }
+  .logo img { height: 50px; }
 }
