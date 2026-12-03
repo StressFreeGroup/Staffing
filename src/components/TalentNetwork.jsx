@@ -1,0 +1,112 @@
+import { useState, useEffect } from 'react'
+import s from './TalentNetwork.module.css'
+
+const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
+const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+
+async function sbFetch(path, extra = {}) {
+  const res = await fetch(`${SB_URL}${path}`, { headers: { ...HDR, ...extra } })
+  return res
+}
+
+export default function TalentNetwork() {
+  const [markets, setMarkets] = useState([])
+  const [counts, setCounts] = useState({})
+  const [total, setTotal] = useState(0)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    let cancelled = false
+
+    async function load() {
+      try {
+        // Markets
+        const mktsRes = await sbFetch('/markets?select=*&order=name')
+        const mkts = await mktsRes.json()
+
+        // Talent market counts
+        const talentRes = await sbFetch('/talent?select=market_id&market_id=not.is.null')
+        const talent = await talentRes.json()
+        const c = {}
+        if (Array.isArray(talent)) {
+          for (const t of talent) c[t.market_id] = (c[t.market_id] || 0) + 1
+        }
+
+        // Total count
+        const countRes = await sbFetch('/talent?select=id&limit=0', { Prefer: 'count=exact' })
+        const tot = parseInt(countRes.headers.get('content-range')?.split('/')[1] || '0', 10)
+
+        if (!cancelled) {
+          setMarkets(Array.isArray(mkts) ? mkts : [])
+          setCounts(c)
+          setTotal(tot)
+          setLoaded(true)
+        }
+      } catch (e) {
+        console.error('[TalentNetwork] Load failed:', e)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  if (!loaded) return null
+
+  const totalStaffed = Object.values(counts).reduce((a, b) => a + b, 0)
+  const topMarkets = markets
+    .map(m => ({ ...m, count: counts[m.id] || 0 }))
+    .filter(m => m.count > 0)
+    .sort((a, b) => b.count - a.count)
+
+  return (
+    <section className={`section ${s.section}`}>
+      <div className="container">
+        {/* Stats bar */}
+        <div className={`${s.statsBar} reveal`}>
+          <div className={s.statBox}><strong>{markets.length}</strong><span>Markets</span></div>
+          <div className={s.statBox}><strong>{totalStaffed.toLocaleString()}</strong><span>Staffed Now</span></div>
+          <div className={s.statBox}><strong>{total.toLocaleString()}</strong><span>Total Talent</span></div>
+          <div className={s.statBox}><strong>50</strong><span>States + DC</span></div>
+        </div>
+
+        {/* Top Markets Grid */}
+        {topMarkets.length > 0 && (
+          <div className={`${s.marketsSection} reveal`}>
+            <h3 className={s.marketsTitle}>Top Markets by Talent</h3>
+            <div className={s.marketsGrid}>
+              {topMarkets.slice(0, 12).map((m, i) => (
+                <a key={m.id} href="/portal/#coverage" className={s.marketCard}>
+                  <span className={s.marketRank}>{i + 1}</span>
+                  <div className={s.marketInfo}>
+                    <strong>{m.name}</strong>
+                    <span>{m.state}</span>
+                  </div>
+                  <span className={s.marketCount}>{m.count}</span>
+                </a>
+              ))}
+            </div>
+            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+              <a href="/portal/#coverage" className="btn btnGhost">View all {markets.length} markets</a>
+            </div>
+          </div>
+        )}
+
+        {/* Dual CTA */}
+        <div className={`${s.ctaRow} reveal`}>
+          <div className={s.ctaCard}>
+            <h3>Join our talent network</h3>
+            <p>Brand ambassadors, models, bartenders, event staff — register and get matched to campaigns in your market.</p>
+            <a href="/portal/#join" className="btn btnPrimary">Join Now</a>
+          </div>
+          <div className={s.ctaCard}>
+            <h3>Need staff for your next event?</h3>
+            <p>Tell us your market, dates, and headcount. We'll reply with a custom proposal and matched talent.</p>
+            <a href="#contact" className="btn btnPrimary">Request a Quote</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

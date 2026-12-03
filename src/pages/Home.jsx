@@ -1,6 +1,7 @@
 import Hero from '../components/Hero'
 import ClientStrip from '../components/ClientStrip'
 import CoverageMap from '../components/CoverageMap'
+import TalentNetwork from '../components/TalentNetwork'
 import About from '../components/About'
 import Work from '../components/Work'
 import Services from '../components/Services'
@@ -20,6 +21,7 @@ export default function Home() {
       <Hero />
       <ClientStrip />
       <CoverageMap />
+      <TalentNetwork />
       <About />
       <Work />
       <Services />
