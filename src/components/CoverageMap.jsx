@@ -100,26 +100,30 @@ export default function CoverageMap() {
   useEffect(() => {
     async function load() {
       try {
-        // Dynamic import to avoid SSR issues
-        const { supabase } = await import('../lib/supabase.js')
+        const SB = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
+        const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
+        const hdr = { apikey: KEY, Authorization: `Bearer ${KEY}` }
 
         // Fetch markets
-        const { data: mkts } = await supabase.from('markets').select('*').order('name')
-        if (mkts) setMarkets(mkts)
+        const mktsRes = await fetch(`${SB}/markets?select=*&order=name`, { headers: hdr })
+        const mkts = await mktsRes.json()
+        if (Array.isArray(mkts)) setMarkets(mkts)
 
-        // Fetch talent counts by market
-        const { data: talent } = await supabase.from('talent').select('market_id').not('market_id', 'is', null)
-        if (talent) {
+        // Fetch talent market_ids for counts
+        const talentRes = await fetch(`${SB}/talent?select=market_id&market_id=not.is.null`, { headers: hdr })
+        const talent = await talentRes.json()
+        if (Array.isArray(talent)) {
           const counts = {}
           for (const t of talent) counts[t.market_id] = (counts[t.market_id] || 0) + 1
           setMarketCounts(counts)
         }
 
-        // Fetch total
-        const { count } = await supabase.from('talent').select('*', { count: 'exact', head: true })
-        setStats({ total: count || 0, marketCount: mkts?.length || 0 })
+        // Fetch total count
+        const countRes = await fetch(`${SB}/talent?select=id&limit=0`, { headers: { ...hdr, Prefer: 'count=exact' } })
+        const total = parseInt(countRes.headers.get('content-range')?.split('/')[1] || '0', 10)
+        setStats({ total, marketCount: mkts?.length || 0 })
       } catch (e) {
-        console.error('[CoverageMap] Supabase load failed:', e)
+        console.error('[CoverageMap] Data load failed:', e)
       }
     }
     load()
