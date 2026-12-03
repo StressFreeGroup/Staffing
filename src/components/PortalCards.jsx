@@ -19,7 +19,7 @@ const portals = [
   },
   {
     slug: 'client-portal',
-    href: '/portal/#client',
+    href: '/client',
     title: 'Client Portal',
     desc: 'Your campaign command center. Submit requests, review staff, approve teams, and track every activation in real time.',
     highlights: ['Submit staffing requests', 'Review & approve talent', 'Real-time shift tracking', 'Invoices & budget tracking'],

@@ -5,7 +5,7 @@ const links = [['Work', 'work'], ['Services', 'services'], ['Staffing', 'staffin
 
 const portalLinks = [
   { label: 'Talent Portal', href: '/portal/#coverage', color: '#6c3fa0' },
-  { label: 'Client Portal', href: '/portal/#client', color: '#2d8a4e' },
+  { label: 'Client Portal', href: '/client', color: '#2d8a4e' },
   { label: 'Reporting Portal', href: '/portal/#reports', color: '#3a7bd5' },
 ]
 

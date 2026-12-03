@@ -14,6 +14,8 @@ export function resolve(path) {
   if (m) { const w = allWork.find((x) => x.id === m[1]); if (w) return { type: 'work', work: w } }
   m = p.match(/^\/portals\/([\w-]+)$/)
   if (m) { const pt = portals.find((x) => x.slug === m[1]); if (pt) return { type: 'portal', portal: pt } }
+  if (p === '/client') return { type: 'client' }
+  if (p === '/join') return { type: 'join' }
   return { type: '404' }
 }
 
@@ -22,4 +24,6 @@ export const routes = [
   ...services.map((s) => `/services/${s.slug}`),
   ...allWork.map((w) => `/work/${w.id}`),
   ...portals.map((p) => `/portals/${p.slug}`),
+  '/client',
+  '/join',
 ]
