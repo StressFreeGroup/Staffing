@@ -64,7 +64,7 @@ export default function TalentNetwork() {
     <section className={`section ${s.section}`}>
       <div className="container">
         {/* Stats bar */}
-        <div className={`${s.statsBar} reveal`}>
+        <div className={`${s.statsBar} visible`}>
           <div className={s.statBox}><strong>{markets.length}</strong><span>Markets</span></div>
           <div className={s.statBox}><strong>{totalStaffed.toLocaleString()}</strong><span>Staffed Now</span></div>
           <div className={s.statBox}><strong>{total.toLocaleString()}</strong><span>Total Talent</span></div>
@@ -73,7 +73,7 @@ export default function TalentNetwork() {
 
         {/* Top Markets Grid */}
         {topMarkets.length > 0 && (
-          <div className={`${s.marketsSection} reveal`}>
+          <div className={`${s.marketsSection} visible`}>
             <h3 className={s.marketsTitle}>Top Markets by Talent</h3>
             <div className={s.marketsGrid}>
               {topMarkets.slice(0, 12).map((m, i) => (
@@ -94,7 +94,7 @@ export default function TalentNetwork() {
         )}
 
         {/* Dual CTA */}
-        <div className={`${s.ctaRow} reveal`}>
+        <div className={`${s.ctaRow} visible`}>
           <div className={s.ctaCard}>
             <h3>Join our talent network</h3>
             <p>Brand ambassadors, models, bartenders, event staff — register and get matched to campaigns in your market.</p>
