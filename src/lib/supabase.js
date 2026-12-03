@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co'
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzMwOTkxODAsImV4cCI6MjA0ODY3NTE4MH0.9MJmSrPWNOkqVDBaFH7tNPjGMdBVMu_71rcyQtZcnrI'
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
 
 export const supabase = createClient(SB_URL, SB_KEY)
 
