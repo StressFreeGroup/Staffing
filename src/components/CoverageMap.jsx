@@ -1,6 +1,5 @@
 import { useState, useEffect, memo } from 'react'
 import { ComposableMap, Geographies, Geography, Marker, Annotation } from 'react-simple-maps'
-import { supabase } from '../lib/supabase'
 import s from './CoverageMap.module.css'
 
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json'
@@ -100,21 +99,28 @@ export default function CoverageMap() {
 
   useEffect(() => {
     async function load() {
-      // Fetch markets
-      const { data: mkts } = await supabase.from('markets').select('*').order('name')
-      if (mkts) setMarkets(mkts)
+      try {
+        // Dynamic import to avoid SSR issues
+        const { supabase } = await import('../lib/supabase.js')
 
-      // Fetch talent counts by market
-      const { data: talent } = await supabase.from('talent').select('market_id').not('market_id', 'is', null)
-      if (talent) {
-        const counts = {}
-        for (const t of talent) counts[t.market_id] = (counts[t.market_id] || 0) + 1
-        setMarketCounts(counts)
+        // Fetch markets
+        const { data: mkts } = await supabase.from('markets').select('*').order('name')
+        if (mkts) setMarkets(mkts)
+
+        // Fetch talent counts by market
+        const { data: talent } = await supabase.from('talent').select('market_id').not('market_id', 'is', null)
+        if (talent) {
+          const counts = {}
+          for (const t of talent) counts[t.market_id] = (counts[t.market_id] || 0) + 1
+          setMarketCounts(counts)
+        }
+
+        // Fetch total
+        const { count } = await supabase.from('talent').select('*', { count: 'exact', head: true })
+        setStats({ total: count || 0, marketCount: mkts?.length || 0 })
+      } catch (e) {
+        console.error('[CoverageMap] Supabase load failed:', e)
       }
-
-      // Fetch total
-      const { count } = await supabase.from('talent').select('*', { count: 'exact', head: true })
-      setStats({ total: count || 0, marketCount: mkts?.length || 0 })
     }
     load()
   }, [])
