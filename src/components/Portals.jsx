@@ -6,7 +6,7 @@ const portals = [
     id: 'talent',
     tab: 'Talent Portal',
     title: 'For Staff & Talent',
-    desc: 'A dedicated portal where our 20,000+ professionals manage their profiles, availability, certifications, and assignments.',
+    desc: 'A dedicated portal where our professionals manage their profiles, availability, certifications, and assignments.',
     features: [
       'Create and manage talent profile with photo, skills, experience and certifications',
       'Set availability by date, market, and event type',

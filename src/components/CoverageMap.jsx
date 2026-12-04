@@ -156,7 +156,7 @@ export default function CoverageMap() {
         <div className="sectionHead reveal">
           <span className="eyebrow">Coverage</span>
           <h2 className="h2">Nationwide staffing, <em>from coast to coast.</em></h2>
-          <p className="lede">We activate in every major U.S. market. Our database of 20,000+ professionals spans all 50 states, with the deepest bench in the markets that matter most.</p>
+          <p className="lede">We activate in every major U.S. market. Our nationwide talent network spans all 50 states, with the deepest bench in the markets that matter most.</p>
         </div>
         <div className={`${s.mapWrap} reveal`}>
           <MapChart hover={hover} setHover={setHover} />

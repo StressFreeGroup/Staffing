@@ -5,7 +5,7 @@ const portals = [
     slug: 'talent-portal',
     href: '/portal/#coverage',
     title: 'Talent Portal',
-    desc: 'Where our 20,000+ professionals manage profiles, availability, certifications, shifts, training, and earnings.',
+    desc: 'Where our professionals manage profiles, availability, certifications, shifts, training, and earnings.',
     highlights: ['Profile & skills management', 'Shift assignments & GPS check-in', 'Training materials & brand education', 'Earnings history & documents'],
     color: 'var(--purple, #6c3fa0)',
     icon: (

@@ -37,7 +37,7 @@ export default function ServicePage({ service: sv }) {
           <aside className={s.roles}>
             <h3>Roles we staff for this</h3>
             <ul>{sv.roles.map((r) => <li key={r}>{r}</li>)}</ul>
-            <p className={s.note}>All 50 states · 20,000+ vetted professionals</p>
+            <p className={s.note}>All 50 states · 42+ markets · Nationwide talent network</p>
           </aside>
         </div>
       </section>

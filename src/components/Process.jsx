@@ -2,7 +2,7 @@ import s from './Process.module.css'
 
 const steps = [
   ['Strategy & Planning', 'Goals, markets, footprint, run of show, vendors and budget — scoped in a clear proposal.'],
-  ['Staffing & Training', 'Talent selected from our 20K+ network, then trained on your brand and product.'],
+  ['Staffing & Training', 'Talent selected from our nationwide network, then trained on your brand and product.'],
   ['Production & Logistics', 'Booths, wraps, inventory, permits, transport and insurance, all coordinated.'],
   ['On-Site Execution', 'Build-out, activation management and a lead on site keeping quality high.'],
   ['Strike & Transport', 'Clean teardown, asset handling and return logistics.'],
