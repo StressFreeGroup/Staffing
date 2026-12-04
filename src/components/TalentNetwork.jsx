@@ -102,7 +102,7 @@ export default function TalentNetwork() {
           <div className={s.ctaCard}>
             <h3>Join our talent network</h3>
             <p>Brand ambassadors, models, bartenders, event staff — register and get matched to campaigns in your market.</p>
-            <a href="/portal/#join" className="btn btnPrimary">Join Now</a>
+            <a href="/join" className="btn btnPrimary">Join Now</a>
           </div>
           <div className={s.ctaCard}>
             <h3>Need staff for your next event?</h3>
