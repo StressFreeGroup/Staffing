@@ -10,7 +10,7 @@ const points = [
 
 export default function About() {
   return (
-    <section className="section" id="about">
+    <section className={`section ${s.section}`} id="about">
       <div className={`container ${s.grid}`}>
         <div className={`${s.photo} reveal`}>
           <img src="/work/remy-team.webp" width="1400" height="933" alt="Event hosts at a Rémy Martin VIP nightlife activation — spirits promotion staffing" loading="lazy" />

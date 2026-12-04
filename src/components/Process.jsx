@@ -11,21 +11,20 @@ const steps = [
 
 export default function Process() {
   return (
-    <section className="section" id="process">
+    <section className={`section ${s.section}`} id="process">
       <div className="container">
         <div className="sectionHead reveal">
           <span className="eyebrow">Process</span>
           <h2 className="h2">From concept <em>to completion.</em></h2>
         </div>
-        <ol className={s.grid}>
-          {steps.map(([t, d], i) => (
-            <li key={t} className={`${s.step} reveal`}>
-              <span className={s.num}>{String(i + 1).padStart(2, '0')}</span>
+        <div className={s.grid}>
+          {steps.map(([t, d]) => (
+            <div key={t} className={`${s.step} reveal`}>
               <h3>{t}</h3>
               <p>{d}</p>
-            </li>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   )

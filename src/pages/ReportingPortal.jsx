@@ -241,32 +241,20 @@ export default function ReportingPortal() {
               <h3>How Reporting Works</h3>
               <div className={s.stepsGrid}>
                 <div className={s.step}>
-                  <span className={s.stepNum}>01</span>
-                  <div>
-                    <strong>GPS Check-In</strong>
-                    <p>Staff check in from their phone with GPS verification at shift start. Location and time are logged automatically.</p>
-                  </div>
+                  <strong>GPS Check-In</strong>
+                  <p>Staff check in from their phone with GPS verification at shift start. Location and time are logged automatically.</p>
                 </div>
                 <div className={s.step}>
-                  <span className={s.stepNum}>02</span>
-                  <div>
-                    <strong>Photo Documentation</strong>
-                    <p>Timestamped, GPS-tagged photos during the shift: staff on-site, booth setup, consumer engagement, product displays.</p>
-                  </div>
+                  <strong>Photo Documentation</strong>
+                  <p>Timestamped, GPS-tagged photos during the shift: staff on-site, booth setup, consumer engagement, product displays.</p>
                 </div>
                 <div className={s.step}>
-                  <span className={s.stepNum}>03</span>
-                  <div>
-                    <strong>Event Recap</strong>
-                    <p>After each shift: impressions, samples distributed, interactions, leads captured, consumer feedback, and conditions.</p>
-                  </div>
+                  <strong>Event Recap</strong>
+                  <p>After each shift: impressions, samples distributed, interactions, leads captured, consumer feedback, and conditions.</p>
                 </div>
                 <div className={s.step}>
-                  <span className={s.stepNum}>04</span>
-                  <div>
-                    <strong>ROI Dashboard</strong>
-                    <p>Campaign-level rollup with KPIs against goals, market comparison, trend lines, and exportable reports for client presentations.</p>
-                  </div>
+                  <strong>ROI Dashboard</strong>
+                  <p>Campaign-level rollup with KPIs against goals, market comparison, trend lines, and exportable reports for client presentations.</p>
                 </div>
               </div>
             </div>

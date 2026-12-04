@@ -17,11 +17,11 @@ export default function Staffing() {
           <span className={`eyebrow ${s.eyebrow}`}>Staffing</span>
           <h2 className={`h2 ${s.h2}`}>Vetted professionals, nationwide. <em>The right ones for your brand.</em></h2>
           <p className={s.desc}>We don't send bodies — we send people who represent your brand like it's their own, backed by a manager who answers the phone.</p>
-          <ol className={s.steps}>
-            {steps.map(([t, d], i) => (
-              <li key={t}><span>{String(i + 1).padStart(2, '0')}</span><div><h3>{t}</h3><p>{d}</p></div></li>
+          <div className={s.steps}>
+            {steps.map(([t, d]) => (
+              <div key={t} className={s.stepItem}><h3>{t}</h3><p>{d}</p></div>
             ))}
-          </ol>
+          </div>
         </div>
         <div className="reveal">
           <div className={s.photos}>

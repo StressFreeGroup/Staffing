@@ -4,11 +4,10 @@
 .section .h2 { color: #fff; }
 .section .h2 em { color: #e4c8f2; }
 .desc { color: rgba(255,255,255,0.78); font-size: 1.08rem; margin-top: 1rem; max-width: 520px; }
-.steps { list-style: none; margin-top: 2.25rem; display: grid; gap: 1.1rem; }
-.steps li { display: flex; gap: 1.1rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
-.steps span { font-family: var(--display); font-weight: 900; color: #d9b8ea; font-size: 0.95rem; padding-top: 0.1rem; }
-.steps h3 { font-family: var(--display); font-weight: 800; font-size: 1rem; }
-.steps p { color: rgba(255,255,255,0.72); font-size: 0.93rem; }
+.steps { margin-top: 2.25rem; display: grid; gap: 0.75rem; }
+.stepItem { padding: 1.1rem 1.25rem; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
+.stepItem h3 { font-family: var(--display); font-weight: 800; font-size: 1rem; margin-bottom: 0.2rem; }
+.stepItem p { color: rgba(255,255,255,0.72); font-size: 0.93rem; }
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
 .photos img:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }

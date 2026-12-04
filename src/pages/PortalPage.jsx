@@ -44,9 +44,8 @@ export default function PortalPage({ portal: pt }) {
             <h2 className="h2">Everything the {pt.name.toLowerCase()} <em>gives you.</em></h2>
           </div>
           <div className={ps.features}>
-            {pt.features.map(([title, desc], i) => (
+            {pt.features.map(([title, desc]) => (
               <div key={title} className={ps.feature}>
-                <span className={ps.featureNum} style={{ color: pt.color }}>{String(i + 1).padStart(2, '0')}</span>
                 <h3>{title}</h3>
                 <p>{desc}</p>
               </div>

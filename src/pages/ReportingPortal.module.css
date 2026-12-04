@@ -157,23 +157,15 @@
 .stepsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.2rem;
+  gap: 1rem;
   margin-top: 1rem;
 }
 .step {
-  display: flex;
-  gap: .8rem;
-  align-items: flex-start;
+  background: var(--bg-alt, #f5f7fa);
+  border-radius: 10px;
+  padding: 1rem;
 }
-.stepNum {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--accent, #3a7bd5);
-  opacity: .35;
-  line-height: 1;
-  flex-shrink: 0;
-}
-.step strong { display: block; margin-bottom: .2rem; }
+.step strong { display: block; margin-bottom: .25rem; font-size: .95rem; }
 .step p { margin: 0; font-size: .88rem; color: var(--muted, #666); }
 
 /* ── Export Row ── */
