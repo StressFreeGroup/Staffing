@@ -208,6 +208,7 @@ function Dashboard({ client, onLogout }) {
     ['campaigns', 'Campaigns'],
     ['requests', 'Requests'],
     ['talent', 'Talent Search'],
+    ['shortlist', 'Shortlist'],
   ]
 
   return (
@@ -274,9 +275,9 @@ function Dashboard({ client, onLogout }) {
           <div className={s.infoPanel}>
             <h3>Quick Actions</h3>
             <div className={s.actions}>
-              <a href="/portal/#talent" className="btn btnPrimary">Search Talent</a>
+              <button className="btn btnPrimary" onClick={() => setTab('talent')}>Search Talent</button>
               <button className="btn btnGhost" onClick={() => setTab('requests')}>Submit Staffing Request</button>
-              <a href="/portal/#shortlist" className="btn btnGhost">View Shortlist</a>
+              <button className="btn btnGhost" onClick={() => setTab('shortlist')}>View Shortlist</button>
             </div>
           </div>
         </div>
@@ -309,13 +310,9 @@ function Dashboard({ client, onLogout }) {
 
       {tab === 'requests' && <RequestForm clientId={client.id} onSubmitted={r => setRequests(prev => [r, ...prev])} />}
 
-      {tab === 'talent' && (
-        <div className={s.panel}>
-          <h3>Talent Search</h3>
-          <p className={s.muted}>Search the Stress Free Staffing talent network to find and shortlist talent for your campaigns.</p>
-          <a href="/portal/#talent" className="btn btnPrimary">Open Talent Portal</a>
-        </div>
-      )}
+      {tab === 'talent' && <TalentSearch clientId={client.id} campaigns={campaigns} />}
+
+      {tab === 'shortlist' && <ShortlistView clientId={client.id} />}
     </div>
   )
 }
@@ -375,6 +372,201 @@ function RequestForm({ clientId, onSubmitted }) {
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+function TalentSearch({ clientId, campaigns }) {
+  const [markets, setMarkets] = useState([])
+  const [talent, setTalent] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [filters, setFilters] = useState({ market_id: '', search: '', skill: '' })
+  const [page, setPage] = useState(0)
+  const [total, setTotal] = useState(0)
+  const [shortlisted, setShortlisted] = useState(new Set())
+  const PAGE_SIZE = 20
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setMarkets(d) }).catch(() => {})
+    // Load existing shortlist IDs
+    fetch(`${SB_URL}/shortlists?client_id=eq.${clientId}&select=talent_id`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setShortlisted(new Set(d.map(x => x.talent_id))) }).catch(() => {})
+  }, [clientId])
+
+  async function search(pg = 0) {
+    setLoading(true)
+    let url = `${SB_URL}/talent?select=id,first_name,last_name,email,location,market_id,certifications,languages,social_instagram,social_tiktok,bio,status&profile_published=not.eq.false&admin_only=not.eq.true&order=first_name`
+
+    if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
+    if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*,location.ilike.*${encodeURIComponent(filters.search)}*)`
+    if (filters.skill) url += `&certifications=cs.{${encodeURIComponent(filters.skill)}}`
+
+    url += `&offset=${pg * PAGE_SIZE}&limit=${PAGE_SIZE}`
+
+    try {
+      const res = await fetch(url, { headers: { ...HDR, Prefer: 'count=exact' } })
+      const data = await res.json()
+      const tot = parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
+      if (Array.isArray(data)) { setTalent(data); setTotal(tot); setPage(pg) }
+    } catch { /* ignore */ }
+    setLoading(false)
+  }
+
+  function handleSearch(e) { e.preventDefault(); search(0) }
+
+  async function toggleShortlist(talentId) {
+    if (shortlisted.has(talentId)) {
+      await fetch(`${SB_URL}/shortlists?client_id=eq.${clientId}&talent_id=eq.${talentId}`, { method: 'DELETE', headers: HDR })
+      setShortlisted(prev => { const n = new Set(prev); n.delete(talentId); return n })
+    } else {
+      await fetch(`${SB_URL}/shortlists`, {
+        method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' },
+        body: JSON.stringify({ client_id: clientId, talent_id: talentId, status: 'saved' }),
+      })
+      setShortlisted(prev => new Set(prev).add(talentId))
+    }
+  }
+
+  const mktMap = {}
+  markets.forEach(m => { mktMap[m.id] = `${m.name}${m.state ? ', ' + m.state : ''}` })
+
+  return (
+    <div className={s.panel}>
+      <h3>Talent Search</h3>
+      <p className={s.muted}>Search our nationwide talent network. Filter by market, skills, or name. Add talent to your shortlist for campaign staffing.</p>
+
+      <form onSubmit={handleSearch} className={s.searchBar}>
+        <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search by name or location" />
+        <select className={s.input} value={filters.market_id} onChange={e => setFilters(f => ({ ...f, market_id: e.target.value }))}>
+          <option value="">All Markets</option>
+          {markets.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
+        </select>
+        <select className={s.input} value={filters.skill} onChange={e => setFilters(f => ({ ...f, skill: e.target.value }))}>
+          <option value="">All Skills</option>
+          {['Brand Ambassador', 'Promotional Model', 'Product Sampling', 'Event Staff', 'Bartender', 'Server', 'Trade Show Rep', 'Street Team', 'Festival Staff', 'Emcee / Host', 'Demo Specialist', 'Merchandiser', 'Field Manager', 'Team Lead', 'Photographer', 'Driver'].map(sk => <option key={sk}>{sk}</option>)}
+        </select>
+        <button type="submit" className="btn btnPrimary" disabled={loading}>{loading ? 'Searching...' : 'Search'}</button>
+      </form>
+
+      {talent.length > 0 && (
+        <>
+          <p className={s.resultCount}>{total.toLocaleString()} talent found{filters.market_id ? ` in ${mktMap[parseInt(filters.market_id)] || 'selected market'}` : ''}</p>
+          <div className={s.talentGrid}>
+            {talent.map(t => (
+              <div key={t.id} className={s.talentCard}>
+                <div className={s.talentTop}>
+                  <div className={s.talentAvatar}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
+                  <div>
+                    <strong>{t.first_name} {t.last_name || ''}</strong>
+                    <span className={s.talentLoc}>{t.location || (t.market_id && mktMap[t.market_id]) || ''}</span>
+                  </div>
+                  <button
+                    className={`${s.starBtn} ${shortlisted.has(t.id) ? s.starred : ''}`}
+                    onClick={() => toggleShortlist(t.id)}
+                    title={shortlisted.has(t.id) ? 'Remove from shortlist' : 'Add to shortlist'}
+                  >
+                    {shortlisted.has(t.id) ? '★' : '☆'}
+                  </button>
+                </div>
+                {t.certifications?.length > 0 && (
+                  <div className={s.talentSkills}>
+                    {t.certifications.slice(0, 4).map(c => <span key={c} className={s.skillTag}>{c}</span>)}
+                    {t.certifications.length > 4 && <span className={s.skillTag}>+{t.certifications.length - 4}</span>}
+                  </div>
+                )}
+                {t.languages?.length > 0 && (
+                  <span className={s.talentLangs}>{t.languages.join(', ')}</span>
+                )}
+                <div className={s.talentSocial}>
+                  {t.social_instagram && <span>IG: {t.social_instagram}</span>}
+                  {t.social_tiktok && <span>TT: {t.social_tiktok}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className={s.pagination}>
+            {page > 0 && <button className="btn btnGhost" onClick={() => search(page - 1)}>Previous</button>}
+            <span className={s.muted}>Page {page + 1} of {Math.ceil(total / PAGE_SIZE)}</span>
+            {(page + 1) * PAGE_SIZE < total && <button className="btn btnGhost" onClick={() => search(page + 1)}>Next</button>}
+          </div>
+        </>
+      )}
+
+      {talent.length === 0 && !loading && total === 0 && page === 0 && (
+        <p className={s.muted} style={{ textAlign: 'center', marginTop: '2rem' }}>Use the filters above and hit Search to browse talent in your target market.</p>
+      )}
+    </div>
+  )
+}
+
+function ShortlistView({ clientId }) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [markets, setMarkets] = useState({})
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    async function load() {
+      try {
+        const [slRes, mktRes] = await Promise.all([
+          fetch(`${SB_URL}/shortlists?client_id=eq.${clientId}&select=id,talent_id,status,created_at,talent:talent_id(id,first_name,last_name,location,market_id,certifications,social_instagram)&order=created_at.desc`, { headers: HDR }),
+          fetch(`${SB_URL}/markets?select=id,name,state`, { headers: HDR }),
+        ])
+        const sl = await slRes.json()
+        const mkts = await mktRes.json()
+        if (Array.isArray(sl)) setItems(sl)
+        const m = {}
+        if (Array.isArray(mkts)) mkts.forEach(mk => { m[mk.id] = `${mk.name}${mk.state ? ', ' + mk.state : ''}` })
+        setMarkets(m)
+      } catch { /* ignore */ }
+      setLoading(false)
+    }
+    load()
+  }, [clientId])
+
+  async function remove(shortlistId, talentId) {
+    await fetch(`${SB_URL}/shortlists?id=eq.${shortlistId}`, { method: 'DELETE', headers: HDR })
+    setItems(prev => prev.filter(x => x.id !== shortlistId))
+  }
+
+  return (
+    <div className={s.panel}>
+      <h3>Your Shortlist</h3>
+      <p className={s.muted}>Talent you've saved for campaigns. Share this list with the Stress Free team when submitting a staffing request.</p>
+
+      {loading ? (
+        <p className={s.muted}>Loading...</p>
+      ) : items.length === 0 ? (
+        <p className={s.muted} style={{ textAlign: 'center', marginTop: '1.5rem' }}>No talent shortlisted yet. Use the Talent Search tab to find and save talent.</p>
+      ) : (
+        <div className={s.talentGrid}>
+          {items.map(sl => {
+            const t = sl.talent
+            if (!t) return null
+            return (
+              <div key={sl.id} className={s.talentCard}>
+                <div className={s.talentTop}>
+                  <div className={s.talentAvatar}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
+                  <div>
+                    <strong>{t.first_name} {t.last_name || ''}</strong>
+                    <span className={s.talentLoc}>{t.location || (t.market_id && markets[t.market_id]) || ''}</span>
+                  </div>
+                  <button className={s.removeBtn} onClick={() => remove(sl.id, t.id)} title="Remove from shortlist">Remove</button>
+                </div>
+                {t.certifications?.length > 0 && (
+                  <div className={s.talentSkills}>
+                    {t.certifications.slice(0, 4).map(c => <span key={c} className={s.skillTag}>{c}</span>)}
+                  </div>
+                )}
+                {t.social_instagram && <span className={s.talentSocial}>IG: {t.social_instagram}</span>}
+                <span className={s.muted} style={{ fontSize: '.75rem' }}>Added {new Date(sl.created_at).toLocaleDateString()}</span>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -439,7 +631,7 @@ export default function ClientPortal() {
             <aside className={s.authSide}>
               <h3>Why Register?</h3>
               <ul>
-                <li>Search our 5,000+ talent network by market</li>
+                <li>Search our nationwide talent network by market</li>
                 <li>Build and save shortlists for your campaigns</li>
                 <li>Submit staffing requests and get custom proposals</li>
                 <li>Track campaigns, shifts, and reporting in real time</li>
