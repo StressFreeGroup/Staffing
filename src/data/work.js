@@ -267,6 +267,20 @@ export const more = [
     ]
   },
   {
+    id: 'evian',
+    brand: 'Evian',
+    title: '#EvianYoga Times Square street sampling',
+    type: 'Sampling',
+    where: 'New York, NY',
+    agency: 'Look Media / Ubiquitous Media',
+    summary:
+      'Street-level sampling team for the Evian #EvianYoga campaign in Times Square — branded table, cooler station, and a team in Evian tees handing out bottles to thousands of passersby in the heart of Midtown Manhattan.',
+    points: ['High-traffic street sampling', 'Branded table & cooler station', 'Times Square activation', 'Consumer engagement & social hashtag'],
+    images: [
+      img('evian-yoga', 960, 540, 'Evian #EvianYoga street sampling team at a branded table in Times Square, New York'),
+    ],
+  },
+  {
     id: 'sobe',
     brand: 'SoBe Adrenaline Rush',
     title: 'College campus tour',
@@ -295,7 +309,7 @@ export const gallery = [
 ]
 
 export const brandGroups = [
-  { group: 'Beverage & Spirits', names: ['PepsiCo', 'SoBe', 'No Fear', 'Celsius', 'AQUAhydrate', 'Coors Light', 'Bud Light', 'Rémy Martin', 'Grand Marnier', 'Captain Morgan', 'Drambuie', 'Deep Eddy Vodka', "Jerry's Vodka", 'Widmer Brothers', 'Activate', 'KeVita', 'Sparkling ICE', "Campbell's V8", 'ONE Coconut Water', 'Vino Beverages', 'Canei Wines', 'Rosa Regale', 'Zed Moscato', 'Lavazza', 'Tim Hortons', 'Taco Bell'] },
+  { group: 'Beverage & Spirits', names: ['PepsiCo', 'SoBe', 'No Fear', 'Celsius', 'AQUAhydrate', 'Evian', 'Coors Light', 'Bud Light', 'Rémy Martin', 'Grand Marnier', 'Captain Morgan', 'Drambuie', 'Deep Eddy Vodka', "Jerry's Vodka", 'Widmer Brothers', 'Activate', 'KeVita', 'Sparkling ICE', "Campbell's V8", 'ONE Coconut Water', 'Vino Beverages', 'Canei Wines', 'Rosa Regale', 'Zed Moscato', 'Lavazza', 'Tim Hortons', 'Taco Bell'] },
   { group: 'Food & Retail', names: ["McDonald's", "Dunkin'", 'The Cheesecake Factory', 'Best Buy', 'H&M', 'Family Dollar', 'Doritos', 'Sears', 'Giovanni Rana', 'Pepperidge Farm', 'Tillamook', 'Breguet'] },
   { group: 'Media & Entertainment', names: ['MTV', 'mtvU', 'VH1', 'Bravo', 'Food Network', 'A&E', 'ABC Family', 'Discovery', 'Lifetime', 'DirecTV', 'New York Post', 'The Wall Street Journal', 'NYSE', 'Nitro Circus', 'Bandai Namco', 'Nintendo'] },
   { group: 'Tech & Finance', names: ['Boost Mobile', 'Virgin Mobile', 'HP', 'Toshiba', 'Philips', 'Twitter', 'Rosetta Stone', 'MasterCard', 'Geico', 'Fifth Third Bank', 'Sony Ericsson', 'Jawbone', 'Verizon Wireless', 'Endevour Digital'] },
