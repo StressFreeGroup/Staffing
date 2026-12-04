@@ -12,3 +12,8 @@
 .plus::after { transform: translate(-50%, -50%) rotate(90deg); transition: opacity 0.2s; }
 .item[open] .plus::after { opacity: 0; }
 @media (max-width: 900px) { .grid { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 640px) {
+  .list { background: var(--lav); border-radius: 14px; padding: 0.5rem 1rem; border-top: none; }
+  .item { border-bottom-color: var(--line); }
+  .item:last-child { border-bottom: none; }
+}

@@ -84,3 +84,6 @@
 }
 
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .card { box-shadow: 0 6px 20px rgba(72, 2, 92, 0.08); }
+}

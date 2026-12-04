@@ -40,6 +40,7 @@
 }
 @media (max-width: 640px) {
   .grid { grid-template-columns: 1fr; }
+  .card { box-shadow: 0 6px 20px rgba(28, 16, 35, 0.1); }
   .wide { grid-column: auto; flex-direction: column; }
   .wide .media { aspect-ratio: 4 / 3; min-height: 0; }
   .wide .body { padding: 1.25rem 1.35rem 1.4rem; }
@@ -48,7 +49,7 @@
   .wide .more { margin-top: auto; padding-top: 1rem; }
   .strip { grid-template-columns: repeat(3, 1fr); }
   .strip .thumb:nth-child(n+4) { display: none; }
-  .noPhotoGrid { grid-template-columns: repeat(2, 1fr); }
+  .noPhotoGrid { grid-template-columns: 1fr; }
 }
 
 /* No-photo campaign cards */

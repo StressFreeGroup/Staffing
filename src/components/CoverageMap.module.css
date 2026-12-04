@@ -1,4 +1,4 @@
-.section { background: white; }
+.section { background: linear-gradient(180deg, #fff 0%, var(--lav, #f7f3fa) 100%); }
 
 .mapWrap {
   position: relative;
