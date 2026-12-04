@@ -12,7 +12,8 @@ export default function Hero() {
     <section className={s.hero} id="top">
       <div className={`container ${s.grid}`}>
         <div className={s.copy}>
-          <span className="eyebrow">Event Staffing · Experiential Marketing · Sampling · Brand Activations</span>
+          <span className={`eyebrow ${s.eyebrowFull}`}>Event Staffing · Experiential Marketing · Sampling · Brand Activations</span>
+          <span className={`eyebrow ${s.eyebrowMobile}`}>Event Staffing · Sampling · Brand Activations</span>
           <h1>Brand teams that <span>show up</span> and deliver — in every market.</h1>
           <p className={s.merger}>
             <strong>Alternative Brand Marketing</strong> &amp; <strong>Stateside Staffing</strong> have merged and are now part of <strong>Stress Free Staffing</strong> — bringing 25+ years of expertise into a modern, nationwide staffing powerhouse.

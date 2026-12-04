@@ -76,24 +76,17 @@ export default function TalentNetwork() {
           <div className={s.statBox}><strong>3</strong><span>Dedicated Portals</span></div>
         </div>
 
-        {/* Market highlights — no specific counts, just presence */}
+        {/* Major markets — clean inline list */}
         {topMarkets.length > 0 && (
           <div className={`${s.marketsSection} visible`}>
-            <h3 className={s.marketsTitle}>Nationwide Market Coverage</h3>
-            <p className={s.marketsSub}>Talent ready to activate in {markets.length} markets across {new Set(markets.map(m => m.state)).size} states — from major metros to regional venues.</p>
-            <div className={s.marketsGrid}>
-              {topMarkets.slice(0, 12).map((m) => (
-                <div key={m.id} className={s.marketCard}>
-                  <div className={s.marketInfo}>
-                    <strong>{m.name}</strong>
-                    <span>{m.state}</span>
-                  </div>
-                </div>
+            <h3 className={s.marketsTitle}>Major Markets</h3>
+            <p className={s.marketsList}>
+              {topMarkets.slice(0, 16).map((m, i) => (
+                <span key={m.id}>{i > 0 && <span className={s.dot}> · </span>}{m.name}</span>
               ))}
-            </div>
-            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-              <a href="/talent" className="btn btnGhost">View all {markets.length} markets</a>
-            </div>
+              {topMarkets.length > 16 && <span className={s.dot}> · </span>}
+              {topMarkets.length > 16 && <span className={s.moreMarkets}>and {topMarkets.length - 16} more</span>}
+            </p>
           </div>
         )}
 
