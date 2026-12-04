@@ -111,9 +111,63 @@ function RecapForm({ onSubmit }) {
   )
 }
 
+function SubmittedRecaps() {
+  const [recaps, setRecaps] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    fetch(`${SB_URL}/reports?select=*&order=created_at.desc&limit=50`, { headers: HDR })
+      .then(r => r.json())
+      .then(d => { if (Array.isArray(d)) setRecaps(d) })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <p className={s.muted}>Loading recaps...</p>
+
+  return (
+    <div>
+      {recaps.length === 0 ? (
+        <div className={s.panel}>
+          <h3>Submitted Recaps</h3>
+          <p className={s.muted}>No recaps submitted yet. Use the Submit Recap tab after each shift to log impressions, samples, interactions, and consumer feedback.</p>
+        </div>
+      ) : (
+        <div>
+          <h3 style={{ marginBottom: '1rem' }}>Submitted Recaps ({recaps.length})</h3>
+          {recaps.map(r => (
+            <div key={r.id} className={s.campaignReport} style={{ marginBottom: '1rem' }}>
+              <div className={s.reportHeader}>
+                <div>
+                  <h4 style={{ margin: 0 }}>{r.title || 'Event Recap'}</h4>
+                  <p className={s.muted}>{r.report_type} — {new Date(r.created_at).toLocaleDateString()}</p>
+                </div>
+                <span className={`${s.statusBadge} ${s['status_' + r.status]}`}>{r.status}</span>
+              </div>
+              {r.content && (
+                <div className={s.kpiGrid} style={{ marginTop: '.75rem' }}>
+                  {r.content.market && <div className={s.kpiCard}><div className={s.kpiValue}>{r.content.market}</div><div className={s.kpiLabel}>Market</div></div>}
+                  {r.content.impressions > 0 && <KpiCard label="Impressions" value={r.content.impressions} goal={0} />}
+                  {r.content.samples > 0 && <KpiCard label="Samples" value={r.content.samples} goal={0} />}
+                  {r.content.interactions > 0 && <KpiCard label="Interactions" value={r.content.interactions} goal={0} />}
+                  {r.content.leads > 0 && <KpiCard label="Leads" value={r.content.leads} goal={0} />}
+                </div>
+              )}
+              {r.content?.feedback && <p style={{ marginTop: '.5rem', fontSize: '.88rem', color: 'var(--muted, #666)' }}><strong>Feedback:</strong> {r.content.feedback}</p>}
+              {r.content?.weather && <p style={{ fontSize: '.82rem', color: 'var(--muted, #999)' }}>Conditions: {r.content.weather}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function ReportingPortal() {
   const [tab, setTab] = useState('dashboard')
   const [talentStats, setTalentStats] = useState(null)
+  const [liveCampaigns, setLiveCampaigns] = useState(null)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -134,13 +188,27 @@ export default function ReportingPortal() {
         setTalentStats({ total, withEmail, withPhone, withMarket })
       } catch { /* ignore */ }
     }
+
+    async function loadCampaigns() {
+      try {
+        const res = await fetch(`${SB_URL}/campaigns?select=*&order=created_at.desc`, { headers: HDR })
+        const data = await res.json()
+        if (Array.isArray(data) && data.length > 0) setLiveCampaigns(data)
+      } catch { /* ignore */ }
+    }
+
     loadStats()
+    loadCampaigns()
   }, [])
+
+  // Use live campaigns if available, otherwise demo
+  const campaigns = liveCampaigns || DEMO_CAMPAIGNS
 
   const tabs = [
     ['dashboard', 'Dashboard'],
     ['campaigns', 'Campaign Reports'],
     ['recap', 'Submit Recap'],
+    ['recaps', 'Submitted Recaps'],
     ['network', 'Network Stats'],
   ]
 
@@ -161,12 +229,12 @@ export default function ReportingPortal() {
         {tab === 'dashboard' && (
           <div>
             <div className={s.summaryGrid}>
-              <KpiCard label="Active Campaigns" value={DEMO_CAMPAIGNS.length} goal={0} />
-              <KpiCard label="Total Shifts" value={DEMO_CAMPAIGNS.reduce((a, c) => a + c.kpis.shifts, 0)} goal={DEMO_CAMPAIGNS.reduce((a, c) => a + c.goals.shifts, 0)} />
-              <KpiCard label="Total Impressions" value={DEMO_CAMPAIGNS.reduce((a, c) => a + c.kpis.impressions, 0)} goal={DEMO_CAMPAIGNS.reduce((a, c) => a + c.goals.impressions, 0)} />
-              <KpiCard label="Total Samples" value={DEMO_CAMPAIGNS.reduce((a, c) => a + c.kpis.samples, 0)} goal={DEMO_CAMPAIGNS.reduce((a, c) => a + c.goals.samples, 0)} />
-              <KpiCard label="Total Interactions" value={DEMO_CAMPAIGNS.reduce((a, c) => a + c.kpis.interactions, 0)} goal={DEMO_CAMPAIGNS.reduce((a, c) => a + c.goals.interactions, 0)} />
-              <KpiCard label="Leads Captured" value={DEMO_CAMPAIGNS.reduce((a, c) => a + c.kpis.leads, 0)} goal={DEMO_CAMPAIGNS.reduce((a, c) => a + c.goals.leads, 0)} />
+              <KpiCard label="Active Campaigns" value={campaigns.length} goal={0} />
+              <KpiCard label="Total Shifts" value={campaigns.reduce((a, c) => a + (c.kpis?.shifts || 0), 0)} goal={campaigns.reduce((a, c) => a + (c.goals?.shifts || 0), 0)} />
+              <KpiCard label="Total Impressions" value={campaigns.reduce((a, c) => a + (c.kpis?.impressions || 0), 0)} goal={campaigns.reduce((a, c) => a + (c.goals?.impressions || 0), 0)} />
+              <KpiCard label="Total Samples" value={campaigns.reduce((a, c) => a + (c.kpis?.samples || 0), 0)} goal={campaigns.reduce((a, c) => a + (c.goals?.samples || 0), 0)} />
+              <KpiCard label="Total Interactions" value={campaigns.reduce((a, c) => a + (c.kpis?.interactions || 0), 0)} goal={campaigns.reduce((a, c) => a + (c.goals?.interactions || 0), 0)} />
+              <KpiCard label="Leads Captured" value={campaigns.reduce((a, c) => a + (c.kpis?.leads || 0), 0)} goal={campaigns.reduce((a, c) => a + (c.goals?.leads || 0), 0)} />
             </div>
 
             <div className={s.panel} style={{ marginTop: '2rem' }}>
@@ -222,8 +290,8 @@ export default function ReportingPortal() {
 
         {tab === 'campaigns' && (
           <div>
-            {DEMO_CAMPAIGNS.map(c => <CampaignReport key={c.id} campaign={c} />)}
-            <p className={s.muted} style={{ textAlign: 'center', marginTop: '1.5rem' }}>Campaign reports populate with real data as shifts are completed and recaps are submitted.</p>
+            {campaigns.map(c => <CampaignReport key={c.id} campaign={c} />)}
+            {!liveCampaigns && <p className={s.muted} style={{ textAlign: 'center', marginTop: '1.5rem' }}>Showing demo data. Campaign reports populate with real data as campaigns are created and recaps are submitted.</p>}
           </div>
         )}
 
@@ -242,6 +310,8 @@ export default function ReportingPortal() {
             }).catch(() => {})
           }} />
         )}
+
+        {tab === 'recaps' && <SubmittedRecaps />}
 
         {tab === 'network' && talentStats && (
           <div>
