@@ -1,0 +1,98 @@
+.section { padding: 6rem 0 4rem; min-height: 100vh; }
+
+.adminHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+.adminHeader h1 { font-size: 2rem; font-weight: 800; margin: 0; }
+
+/* ── Login ── */
+.loginWrap { max-width: 420px; margin: 4rem auto; }
+.loginForm { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 14px; padding: 2rem; }
+.loginForm h2 { margin: 0 0 .5rem; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.tab { padding: .5rem 1.1rem; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; font-size: .85rem; cursor: pointer; transition: .2s; color: var(--fg, #222); }
+.tab:hover { background: var(--bg-alt, #f5f5f5); }
+.tabActive { background: var(--purple, #6c3fa0); color: #fff; border-color: var(--purple, #6c3fa0); }
+
+/* ── Stat grid ── */
+.statGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+.stat { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 10px; padding: 1rem; text-align: center; }
+.stat strong { font-size: 1.6rem; display: block; color: var(--purple, #6c3fa0); }
+.stat span { font-size: .78rem; color: var(--muted, #888); text-transform: uppercase; letter-spacing: .03em; }
+.statAlert { background: #fef3cd; }
+.statAlert strong { color: #856404; }
+
+/* ── Fields ── */
+.field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: 1rem; }
+.field label { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--muted, #666); }
+.input { padding: .55rem .75rem; border: 1px solid var(--line, #ddd); border-radius: 8px; font-size: .88rem; background: var(--bg, #fff); color: var(--fg, #222); transition: border-color .2s; }
+.input:focus { outline: none; border-color: var(--purple, #6c3fa0); box-shadow: 0 0 0 3px rgba(108,63,160,.1); }
+select.input { appearance: auto; }
+textarea.input { resize: vertical; }
+
+.err { color: #b91c1c; background: #fef2f2; border-radius: 8px; padding: .5rem .75rem; font-size: .85rem; }
+.muted { color: var(--muted, #888); font-size: .88rem; }
+
+/* ── Filter bar ── */
+.filterBar { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.filterBar .input { flex: 1; min-width: 150px; }
+.filterBar select { flex: 0 0 auto; min-width: 160px; }
+
+.resultCount { font-size: .82rem; color: var(--purple, #6c3fa0); font-weight: 600; margin-bottom: .75rem; }
+
+/* ── Tables ── */
+.tableWrap { overflow-x: auto; margin-bottom: 1rem; }
+.table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.table th { text-align: left; padding: .6rem .5rem; border-bottom: 2px solid var(--line, #ddd); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #888); white-space: nowrap; }
+.table td { padding: .55rem .5rem; border-bottom: 1px solid var(--line, #eee); vertical-align: top; }
+.table tr:hover td { background: var(--bg-alt, #fafafa); }
+.sourceCell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; color: var(--muted, #888); }
+
+/* ── Badges ── */
+.badge { padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.b_new, .b_unvetted { background: #fef3cd; color: #856404; }
+.b_active, .b_vetted, .b_approved { background: #e6f9ed; color: #1a7d3f; }
+.b_inactive, .b_declined { background: #f5f5f5; color: #888; }
+.b_reviewing, .b_pending, .b_draft { background: #e8f0fe; color: #2d6cce; }
+.b_proposal_sent { background: #f0e6ff; color: #6c3fa0; }
+.b_submitted { background: #fff3e0; color: #e65100; }
+.b_do-not-use { background: #fef2f2; color: #b91c1c; }
+
+/* ── Action buttons ── */
+.actionBtns { display: flex; gap: .3rem; }
+.miniBtn { padding: .2rem .5rem; border: 1px solid var(--purple, #6c3fa0); border-radius: 6px; background: var(--purple, #6c3fa0); color: #fff; font-size: .72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.miniBtnGhost { padding: .2rem .5rem; border: 1px solid var(--line, #ddd); border-radius: 6px; background: transparent; color: var(--muted, #888); font-size: .72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.miniBtnGhost:hover { border-color: #b91c1c; color: #b91c1c; }
+
+/* ── Pagination ── */
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line, #eee); }
+
+/* ── Panel ── */
+.panel { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 12px; padding: 1.25rem; }
+.panel h3 { margin: 0 0 .5rem; }
+
+/* ── Section header ── */
+.sectionHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+.sectionHeader h3 { margin: 0; }
+
+/* ── Create form ── */
+.createForm { background: var(--bg-alt, #f8f7fc); border: 1px solid var(--line, #eee); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.formRow { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* ── Requests ── */
+.requestList { display: flex; flex-direction: column; gap: 1rem; }
+.requestCard { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 10px; padding: 1rem; }
+.requestHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .4rem; }
+.requestActions { display: flex; gap: .4rem; margin-top: .5rem; }
+
+/* ── Report data ── */
+.reportData { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .82rem; color: var(--fg, #333); margin: .4rem 0; }
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+  .adminHeader h1 { font-size: 1.5rem; }
+  .statGrid { grid-template-columns: repeat(2, 1fr); }
+  .formRow { grid-template-columns: 1fr; }
+  .filterBar { flex-direction: column; }
+  .table { font-size: .78rem; }
+}

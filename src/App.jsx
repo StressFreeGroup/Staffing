@@ -10,6 +10,7 @@ import ClientPortal from './pages/ClientPortal'
 import ReportingPortal from './pages/ReportingPortal'
 import JoinPage from './pages/JoinPage'
 import TalentPortal from './pages/TalentPortal'
+import AdminDashboard from './pages/AdminDashboard'
 import NotFound from './pages/NotFound'
 import { resolve } from './site'
 
@@ -38,6 +39,7 @@ export default function App({ path = '/' }) {
         {route.type === 'reports' && <ReportingPortal />}
         {route.type === 'join' && <JoinPage />}
         {route.type === 'talent' && <TalentPortal />}
+        {route.type === 'admin' && <AdminDashboard />}
         {route.type === '404' && <NotFound />}
       </main>
       <Footer />

@@ -18,6 +18,7 @@ export function resolve(path) {
   if (p === '/reports') return { type: 'reports' }
   if (p === '/join') return { type: 'join' }
   if (p === '/talent') return { type: 'talent' }
+  if (p === '/admin') return { type: 'admin' }
   return { type: '404' }
 }
 
@@ -30,4 +31,5 @@ export const routes = [
   '/reports',
   '/join',
   '/talent',
+  '/admin',
 ]
