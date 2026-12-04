@@ -36,7 +36,7 @@ const portals = [
   },
   {
     slug: 'reporting-portal',
-    href: '/portal/#reports',
+    href: '/reports',
     title: 'Reporting Portal',
     desc: 'Quantitative and qualitative reporting that drives smarter campaigns. Real numbers, real photos, real feedback.',
     highlights: ['Impressions & interaction data', 'GPS-verified attendance', 'Photo documentation', 'ROI dashboards & exports'],
