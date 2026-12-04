@@ -48,4 +48,13 @@
   .wide .more { margin-top: auto; padding-top: 1rem; }
   .strip { grid-template-columns: repeat(3, 1fr); }
   .strip .thumb:nth-child(n+4) { display: none; }
+  .noPhotoGrid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* No-photo campaign cards */
+.noPhotoSection { margin-top: 3rem; }
+.noPhotoSection h3 { font-size: 1.3rem; margin: 0 0 1.25rem; }
+.noPhotoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.noPhotoCard { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem 1.4rem; }
+.noPhotoCard h4 { font-size: 1.05rem; margin: .3rem 0 .15rem; }
+.noPhotoCard p { margin: 0; color: var(--muted); font-size: .88rem; }

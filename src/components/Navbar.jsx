@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import s from './Navbar.module.css'
 
-const links = [['Work', 'work'], ['Services', 'services'], ['Staffing', 'staffing'], ['Process', 'process'], ['Clients', 'clients']]
+const links = [['About', 'about'], ['Services', 'services'], ['Case Studies', 'work']]
 
 const portalLinks = [
   { label: 'Talent Portal', href: '/portal/#coverage', color: '#6c3fa0' },
@@ -62,7 +62,7 @@ export default function Navbar({ home = true }) {
             {links.map(([label, id]) => (
               <li key={id}><a href={home ? `#${id}` : `/#${id}`} onClick={() => setOpen(false)}>{label}</a></li>
             ))}
-            <li><a href="#contact" className={`btn btnPrimary ${s.cta}`} onClick={() => setOpen(false)}>Request a Quote</a></li>
+            <li><a href="#contact" className={`btn btnPrimary ${s.cta}`} onClick={() => setOpen(false)}>Request for Proposal</a></li>
           </ul>
         </nav>
         <button className={`${s.burger} ${open ? s.x : ''}`} onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open} aria-controls="nav-menu">

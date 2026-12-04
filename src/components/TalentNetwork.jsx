@@ -68,28 +68,27 @@ export default function TalentNetwork() {
   return (
     <section className={`section ${s.section}`}>
       <div className="container">
-        {/* Stats bar */}
+        {/* Stats bar — rounded figures only, no exact internal counts */}
         <div className={`${s.statsBar} visible`}>
-          <div className={s.statBox}><strong>{markets.length}</strong><span>Markets</span></div>
-          <div className={s.statBox}><strong>{totalStaffed.toLocaleString()}</strong><span>Market-Ready</span></div>
-          <div className={s.statBox}><strong>{total.toLocaleString()}</strong><span>Total Talent</span></div>
-          <div className={s.statBox}><strong>50</strong><span>States + DC</span></div>
+          <div className={s.statBox}><strong>{markets.length}+</strong><span>Markets</span></div>
+          <div className={s.statBox}><strong>25+</strong><span>Years Experience</span></div>
+          <div className={s.statBox}><strong>Nationwide</strong><span>Coverage</span></div>
+          <div className={s.statBox}><strong>3</strong><span>Dedicated Portals</span></div>
         </div>
 
-        {/* Top Markets Grid */}
+        {/* Market highlights — no specific counts, just presence */}
         {topMarkets.length > 0 && (
           <div className={`${s.marketsSection} visible`}>
-            <h3 className={s.marketsTitle}>Top Markets by Talent</h3>
+            <h3 className={s.marketsTitle}>Nationwide Market Coverage</h3>
+            <p className={s.marketsSub}>Talent ready to activate in {markets.length} markets across {new Set(markets.map(m => m.state)).size} states — from major metros to regional venues.</p>
             <div className={s.marketsGrid}>
-              {topMarkets.slice(0, 12).map((m, i) => (
-                <a key={m.id} href="/portal/#coverage" className={s.marketCard}>
-                  <span className={s.marketRank}>{i + 1}</span>
+              {topMarkets.slice(0, 12).map((m) => (
+                <div key={m.id} className={s.marketCard}>
                   <div className={s.marketInfo}>
                     <strong>{m.name}</strong>
                     <span>{m.state}</span>
                   </div>
-                  <span className={s.marketCount}>{m.count}</span>
-                </a>
+                </div>
               ))}
             </div>
             <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>

@@ -11,7 +11,7 @@ export function resolve(path) {
   let m = p.match(/^\/services\/([\w-]+)$/)
   if (m) { const s = services.find((x) => x.slug === m[1]); if (s) return { type: 'service', service: s } }
   m = p.match(/^\/work\/([\w-]+)$/)
-  if (m) { const w = allWork.find((x) => x.id === m[1]); if (w) return { type: 'work', work: w } }
+  if (m) { const w = allWork.find((x) => x.id === m[1] && x.images && x.images.length > 0); if (w) return { type: 'work', work: w } }
   m = p.match(/^\/portals\/([\w-]+)$/)
   if (m) { const pt = portals.find((x) => x.slug === m[1]); if (pt) return { type: 'portal', portal: pt } }
   if (p === '/client') return { type: 'client' }
@@ -23,7 +23,7 @@ export function resolve(path) {
 export const routes = [
   '/',
   ...services.map((s) => `/services/${s.slug}`),
-  ...allWork.map((w) => `/work/${w.id}`),
+  ...allWork.filter((w) => w.images && w.images.length > 0).map((w) => `/work/${w.id}`),
   ...portals.map((p) => `/portals/${p.slug}`),
   '/client',
   '/reports',

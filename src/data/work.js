@@ -7,13 +7,13 @@ export const featured = [
   {
     id: 'celsius',
     brand: 'Celsius',
-    title: 'Arnold Sports Festival trade booth',
-    type: 'Trade Show',
-    where: 'Columbus, OH',
+    title: 'Nationwide retail sampling & Arnold Sports Festival',
+    type: 'Retail Sampling + Trade Show',
+    where: 'Nationwide — Columbus, OH flagship',
     agency: 'Alternative Brand Marketing',
     summary:
-      'Fitness-ready spokesmodel team for the Celsius booth at one of the largest fitness expos in the country: sampling, product education, influencer photo moments and a full weekend of crowd flow.',
-    points: ['Spokesmodels & brand ambassadors', 'Sampling & product education', 'Influencer / social content support'],
+      'Full nationwide multi-market retail program with in-store sampling and sales across major chains, plus a flagship presence at the Arnold Sports Festival — one of the largest fitness expos in the country. Our team drove trial-to-purchase at the shelf and built the brand presence on the trade floor.',
+    points: ['Nationwide in-store retail sampling & sales', 'Multi-market program management', 'Arnold Sports Festival trade booth', 'Spokesmodels & brand ambassadors', 'Sampling, product education & influencer support'],
     images: [
       img('celsius-team', 1800, 1200, 'Celsius brand ambassador team in branded athletic wear at the Arnold Sports Festival'),
       img('celsius-cheers', 1400, 933, 'Celsius ambassadors toasting with cans in front of the booth wall'),
@@ -31,8 +31,8 @@ export const featured = [
     where: 'Liberty State Park, NJ',
     agency: 'Revolution Marketing',
     summary:
-      'A lit geodesic dome at the All Points West Music & Arts Festival with an H&M lounge, internet café and branded bar. We ran the on-site team that greeted, hosted and kept the dome full all weekend.',
-    points: ['Custom build-out & footprint', 'Lounge, café & bar staffing', 'Three-day festival operation'],
+      'A massive branded geodesic dome at the All Points West Music & Arts Festival featuring an H&M fashion lounge, internet café, branded bar and consumer engagement stations. Our team managed the full on-site operation — greeting, hosting, activating, and keeping the dome packed all weekend. One of our most comprehensive festival activations with detailed post-event reporting and consumer insights.',
+    points: ['Custom geodesic dome build-out & footprint design', 'Fashion lounge, internet café & branded bar staffing', 'Three-day festival operation & crowd management', 'Consumer engagement & data capture', 'Post-event reporting & brand insights'],
     images: [
       img('hm-dome-night', 1800, 1350, 'H&M geodesic dome lit red and pink at night at All Points West'),
       img('hm-lounge', 1200, 900, 'Inside the H&M dome lounge with glowing H&M counters'),
@@ -43,17 +43,17 @@ export const featured = [
   },
   {
     id: 'mtvu',
-    brand: 'mtvU × HP × Intel',
-    title: 'Sunblock Music Festival sponsor village',
-    type: 'Concert',
-    where: 'St. Louis, MO',
+    brand: 'mtvU × HP',
+    title: 'Sunblock Music Festival — full production & sponsor village',
+    type: 'Festival Production',
+    where: 'Multi-city college tour',
     agency: 'Revolution Marketing',
     summary:
-      'Sponsor activation at mtvU’s Sunblock Music Festival: an HP and Intel registration booth, sweepstakes entry, LED-screen fan messaging and a crew working a crowd in the thousands.',
-    points: ['Sponsor booth staffing', 'Sweepstakes & data capture', 'Large-crowd management'],
+      'Full production, procurement, build-outs, truss system footprints, schematics, tour logistics, sponsorship integration, banner and signage printing, experience stations, sampling and branding for the mtvU Sunblock Music Festival series. Also produced the mtvU Summer Music Awards and VH1 Six Flags Tour — including the HP Sweepstakes with the "I Declare" jumbotron and live-text-to-screen activation.',
+    points: ['Full event production & procurement', 'Truss system footprints & schematics', 'Tour logistics & multi-city coordination', 'Sponsor experience stations & branding', 'HP "I Declare" jumbotron & live-text-to-screen', 'Banner, signage & print production'],
     images: [
       img('mtvu-crowd', 1600, 1200, 'Packed crowd in front of the main stage at mtvU Sunblock'),
-      img('mtvu-booth-staff', 1200, 900, 'Brand ambassadors at the HP and Intel booth'),
+      img('mtvu-booth-staff', 1200, 900, 'Brand ambassadors at the HP sponsor booth'),
       img('mtvu-booth', 1200, 900, 'mtvU Sunblock sponsor booth with red carpet entry'),
       img('mtvu-team', 1000, 750, 'Sunblock street team in branded tees'),
     ],
@@ -94,7 +94,7 @@ export const featured = [
   {
     id: 'widmer',
     brand: 'Widmer Brothers',
-    title: '“Free Rides” London taxi program',
+    title: '"Free Rides" London taxi program',
     type: 'Guerrilla',
     where: 'San Francisco & Seattle',
     agency: 'Massive Media',
@@ -113,13 +113,13 @@ export const more = [
   {
     id: 'aqua',
     brand: 'AQUAhydrate',
-    title: 'NYC field marketing & influencer events',
-    type: 'Sampling',
-    where: 'New York, NY',
-    agency: 'Alternative Brand Marketing',
+    title: 'In-house market management & field marketing',
+    type: 'Market Management + Sampling',
+    where: 'New York / East Coast',
+    agency: 'Alternative Brand Marketing (in-house)',
     summary:
-      'Season-long East Coast field program: street sampling teams, branded coolers and premium sampling at top-tier influencer events.',
-    points: ['Street teams', 'Influencer event sampling', 'Monthly recaps & reporting'],
+      'In-house Market Manager role with AQUAhydrate, utilizing Alternative Brand Marketing staffing for execution. Season-long East Coast field program: street sampling teams, branded coolers, premium sampling at top-tier influencer events, retail activations and territory management.',
+    points: ['In-house Market Manager', 'ABM staffing & field teams', 'Street sampling & influencer events', 'Retail activation & territory management', 'Monthly recaps & reporting'],
     images: [
       img('aqua-lineup', 1400, 788, 'AQUAhydrate team lined up behind a branded table'),
       img('aqua-street', 675, 900, 'AQUAhydrate street team with branded cooler in Manhattan'),
@@ -129,19 +129,79 @@ export const more = [
   {
     id: 'activate',
     brand: 'Activate Drinks',
-    title: 'Tri-state street fair sampling',
-    type: 'Sampling',
-    where: 'NY / NJ',
-    agency: 'Alternative Brand Marketing',
+    title: 'In-house market management & tri-state sampling',
+    type: 'Market Management + Sampling',
+    where: 'NY / NJ / Tri-State',
+    agency: 'Alternative Brand Marketing (in-house)',
     summary:
-      'Branded tents, wrapped van and high-volume cup sampling at tri-state street fairs, plus retail demos to drive trial to purchase.',
-    points: ['High-volume sampling', 'Retail demos', 'Branded vehicle support'],
+      'In-house Market Manager role with Activate Drinks, utilizing Alternative Brand Marketing staffing for execution. Branded tents, wrapped van and high-volume cup sampling at tri-state street fairs, plus retail demos to drive trial to purchase across the territory.',
+    points: ['In-house Market Manager', 'ABM staffing & field execution', 'High-volume sampling & retail demos', 'Branded vehicle & tent support', 'Territory management'],
     images: [
       img('activate-sampling', 1200, 900, 'Activate ambassadors sampling at a street fair'),
       img('activate-van', 1400, 1050, 'Wrapped Activate van and tent'),
       img('activate-tent', 1000, 750, 'Crowd at the Activate tent'),
       img('activate-cups', 1000, 750, 'Rows of Activate sample cups'),
     ]
+  },
+  {
+    id: 'one-coconut',
+    brand: 'O.N.E Coconut Water',
+    title: 'In-house market management & brand building',
+    type: 'Market Management + Sampling',
+    where: 'New York / East Coast',
+    agency: 'Alternative Brand Marketing (in-house)',
+    summary:
+      'In-house Market Manager for O.N.E Coconut Water (later acquired by PepsiCo), utilizing Alternative Brand Marketing staffing for field execution. Built the brand presence through street teams, event sampling, retail activations and distributor relationship management.',
+    points: ['In-house Market Manager', 'ABM staffing & field execution', 'Retail & event sampling', 'Distributor relationship management', 'Brand acquired by PepsiCo'],
+    images: []
+  },
+  {
+    id: 'kevita',
+    brand: 'KeVita',
+    title: 'Retail sampling & merchandising territory management',
+    type: 'Retail Sampling + Merchandising',
+    where: 'Multi-market',
+    agency: 'Alternative Brand Marketing',
+    summary:
+      'Retail sampling support and merchandising territory management for KeVita probiotics — in-store demos, shelf placement, display builds and ongoing retail relationship management across the territory.',
+    points: ['In-store retail sampling', 'Merchandising & shelf management', 'Territory management', 'Display builds & placement', 'Retail relationship management'],
+    images: []
+  },
+  {
+    id: 'doritos',
+    brand: 'Doritos',
+    title: '3D Interactive Concert Series',
+    type: 'Concert Production',
+    where: 'Multi-city',
+    agency: 'Alternative Brand Marketing',
+    summary:
+      'The Doritos 3D Interactive Concert Series featuring Big Boi from Outkast and Blink-182 — experiential concert activations with interactive fan engagement, branded experiences and high-energy crowd management.',
+    points: ['Concert series production', 'Interactive fan engagement', 'Talent: Big Boi (Outkast) & Blink-182', 'Branded experience stations', 'Multi-city tour execution'],
+    images: []
+  },
+  {
+    id: 'sears',
+    brand: 'Sears',
+    title: 'Rockstar Karaoke Stage',
+    type: 'Experiential',
+    where: 'Multi-market',
+    agency: 'Alternative Brand Marketing',
+    summary:
+      'The Sears Rockstar Karaoke Stage — an interactive consumer activation where shoppers took the stage in a branded karaoke experience. Full production, staffing, crowd management and brand engagement.',
+    points: ['Interactive stage production', 'Consumer engagement & karaoke experience', 'On-site staffing & crowd management', 'Branded environment design'],
+    images: []
+  },
+  {
+    id: 'nyse',
+    brand: 'NYSE',
+    title: 'Gameshow competition',
+    type: 'Experiential',
+    where: 'New York, NY',
+    agency: 'Alternative Brand Marketing',
+    summary:
+      'NYSE Gameshow competition activation — a high-energy branded gameshow experience with live competition, audience engagement and production support at one of the most iconic financial institutions in the world.',
+    points: ['Live gameshow production', 'Audience engagement & competition', 'Premium venue activation', 'On-site staffing & management'],
+    images: []
   },
   {
     id: 'remy',
@@ -236,9 +296,9 @@ export const gallery = [
 
 export const brandGroups = [
   { group: 'Beverage & Spirits', names: ['PepsiCo', 'SoBe', 'No Fear', 'Celsius', 'AQUAhydrate', 'Coors Light', 'Bud Light', 'Rémy Martin', 'Grand Marnier', 'Captain Morgan', 'Drambuie', 'Deep Eddy Vodka', "Jerry's Vodka", 'Widmer Brothers', 'Activate', 'KeVita', 'Sparkling ICE', 'V8', 'ONE Coconut Water', 'Vino'] },
-  { group: 'Food & Retail', names: ["McDonald's", "Dunkin'", 'The Cheesecake Factory', 'Best Buy', 'H&M', 'Family Dollar', 'Doritos', 'Giovanni Rana'] },
-  { group: 'Media & Entertainment', names: ['MTV', 'mtvU', 'Bravo', 'Food Network', 'A&E', 'New York Post', 'The Wall Street Journal', 'Nitro Circus', 'Bandai Namco'] },
-  { group: 'Tech & Finance', names: ['Boost Mobile', 'Virgin Mobile', 'HP', 'Intel', 'Toshiba', 'Philips', 'Twitter', 'Rosetta Stone', 'MasterCard', 'Geico'] },
+  { group: 'Food & Retail', names: ["McDonald's", "Dunkin'", 'The Cheesecake Factory', 'Best Buy', 'H&M', 'Family Dollar', 'Doritos', 'Sears', 'Giovanni Rana'] },
+  { group: 'Media & Entertainment', names: ['MTV', 'mtvU', 'VH1', 'Bravo', 'Food Network', 'A&E', 'New York Post', 'The Wall Street Journal', 'NYSE', 'Nitro Circus', 'Bandai Namco'] },
+  { group: 'Tech & Finance', names: ['Boost Mobile', 'Virgin Mobile', 'HP', 'Toshiba', 'Philips', 'Twitter', 'Rosetta Stone', 'MasterCard', 'Geico'] },
   { group: 'CPG & Public Sector', names: ['Procter & Gamble', 'Jergens', 'U.S. Air Force', 'National Guard', 'Susan G. Komen'] },
 ]
 

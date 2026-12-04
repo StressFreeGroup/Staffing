@@ -4,7 +4,7 @@ import s from './WorkCards.module.css'
 export default function WorkCards({ items }) {
   return (
     <div className={s.grid}>
-      {items.map((c) => (
+      {items.filter((c) => c.images && c.images.length > 0).map((c) => (
         <a key={c.id} className={s.card} href={`/work/${c.id}`}>
           <div className={s.media}><img src={c.images[0].src} width={c.images[0].w} height={c.images[0].h} alt={c.images[0].alt} loading="lazy" /></div>
           <div className={s.body}>

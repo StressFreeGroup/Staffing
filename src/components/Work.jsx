@@ -5,12 +5,15 @@ import Icon from './Icon'
 import s from './Work.module.css'
 
 const CAT = {
-  'Trade Show': 'Trade Shows',
+  'Trade Show': 'Trade Shows', 'Retail Sampling + Trade Show': 'Trade Shows',
   Festival: 'Festivals & Events', Concert: 'Festivals & Events', 'Sports Event': 'Festivals & Events', Nightlife: 'Festivals & Events',
-  Sampling: 'Sampling', Campus: 'Sampling',
+  'Festival Production': 'Festivals & Events', 'Concert Production': 'Festivals & Events', Experiential: 'Festivals & Events',
+  Sampling: 'Sampling', Campus: 'Sampling', 'Market Management + Sampling': 'Sampling',
+  'Retail Sampling + Merchandising': 'Sampling',
   'Mobile Tour': 'Tours & Guerrilla', Guerrilla: 'Tours & Guerrilla',
 }
-const all = [...featured, ...more].map((c) => ({ ...c, cat: CAT[c.type] || 'Other' }))
+const all = [...featured, ...more].filter((c) => c.images && c.images.length > 0).map((c) => ({ ...c, cat: CAT[c.type] || 'Other' }))
+const noPhoto = [...featured, ...more].filter((c) => !c.images || c.images.length === 0)
 const types = ['All', 'Trade Shows', 'Festivals & Events', 'Sampling', 'Tours & Guerrilla']
 const WIDE = new Set([0, 8])
 
@@ -28,7 +31,7 @@ export default function Work() {
       <div className="container">
         <div className={`sectionHead ${s.head} reveal`}>
           <div>
-            <span className="eyebrow">Past Work</span>
+            <span className="eyebrow">Case Studies</span>
             <h2 className="h2">Campaigns we've <em>staffed, built and run.</em></h2>
             <p className="lede">A selection of programs led by our team — directly for brands and alongside leading experiential agencies.</p>
           </div>
@@ -71,6 +74,22 @@ export default function Work() {
             ))}
           </div>
         </div>
+
+        {noPhoto.length > 0 && (
+          <div className={`${s.noPhotoSection} reveal`}>
+            <h3>Additional campaigns</h3>
+            <div className={s.noPhotoGrid}>
+              {noPhoto.map((c) => (
+                <div key={c.id} className={s.noPhotoCard}>
+                  <span className={s.meta}>{c.type} · {c.where}</span>
+                  <h4>{c.brand}</h4>
+                  <p>{c.title}</p>
+                  {c.agency && <span className={s.agency}>{c.agency}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       {open && <Lightbox item={open.item} start={open.index} onClose={() => setOpen(null)} />}
     </section>
