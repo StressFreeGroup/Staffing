@@ -295,11 +295,11 @@ export const gallery = [
 ]
 
 export const brandGroups = [
-  { group: 'Beverage & Spirits', names: ['PepsiCo', 'SoBe', 'No Fear', 'Celsius', 'AQUAhydrate', 'Coors Light', 'Bud Light', 'Rémy Martin', 'Grand Marnier', 'Captain Morgan', 'Drambuie', 'Deep Eddy Vodka', "Jerry's Vodka", 'Widmer Brothers', 'Activate', 'KeVita', 'Sparkling ICE', 'V8', 'ONE Coconut Water', 'Vino'] },
-  { group: 'Food & Retail', names: ["McDonald's", "Dunkin'", 'The Cheesecake Factory', 'Best Buy', 'H&M', 'Family Dollar', 'Doritos', 'Sears', 'Giovanni Rana'] },
-  { group: 'Media & Entertainment', names: ['MTV', 'mtvU', 'VH1', 'Bravo', 'Food Network', 'A&E', 'New York Post', 'The Wall Street Journal', 'NYSE', 'Nitro Circus', 'Bandai Namco'] },
-  { group: 'Tech & Finance', names: ['Boost Mobile', 'Virgin Mobile', 'HP', 'Toshiba', 'Philips', 'Twitter', 'Rosetta Stone', 'MasterCard', 'Geico'] },
-  { group: 'CPG & Public Sector', names: ['Procter & Gamble', 'Jergens', 'U.S. Air Force', 'National Guard', 'Susan G. Komen'] },
+  { group: 'Beverage & Spirits', names: ['PepsiCo', 'SoBe', 'No Fear', 'Celsius', 'AQUAhydrate', 'Coors Light', 'Bud Light', 'Rémy Martin', 'Grand Marnier', 'Captain Morgan', 'Drambuie', 'Deep Eddy Vodka', "Jerry's Vodka", 'Widmer Brothers', 'Activate', 'KeVita', 'Sparkling ICE', "Campbell's V8", 'ONE Coconut Water', 'Vino Beverages', 'Canei Wines', 'Rosa Regale', 'Zed Moscato', 'Lavazza', 'Tim Hortons', 'Taco Bell'] },
+  { group: 'Food & Retail', names: ["McDonald's", "Dunkin'", 'The Cheesecake Factory', 'Best Buy', 'H&M', 'Family Dollar', 'Doritos', 'Sears', 'Giovanni Rana', 'Pepperidge Farm', 'Tillamook', 'Breguet'] },
+  { group: 'Media & Entertainment', names: ['MTV', 'mtvU', 'VH1', 'Bravo', 'Food Network', 'A&E', 'ABC Family', 'Discovery', 'Lifetime', 'DirecTV', 'New York Post', 'The Wall Street Journal', 'NYSE', 'Nitro Circus', 'Bandai Namco', 'Nintendo'] },
+  { group: 'Tech & Finance', names: ['Boost Mobile', 'Virgin Mobile', 'HP', 'Toshiba', 'Philips', 'Twitter', 'Rosetta Stone', 'MasterCard', 'Geico', 'Fifth Third Bank', 'Sony Ericsson', 'Jawbone', 'Verizon Wireless', 'Endevour Digital'] },
+  { group: 'CPG & Public Sector', names: ['Procter & Gamble', 'Jergens', 'Cetaphil', 'U.S. Air Force', 'National Guard', 'Susan G. Komen', 'Texas Tourism'] },
 ]
 
 export const agencies = ['Red Peg Marketing', 'Revolution Marketing', 'Massive Media', 'MKTG', 'Encore Nationwide', 'Passage Events', 'SoHo Experiential', 'Ubiquitous Media', 'Look Media', 'Hype', 'Crossmark']

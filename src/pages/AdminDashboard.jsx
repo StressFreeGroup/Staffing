@@ -342,6 +342,186 @@ function ReportsViewer() {
   )
 }
 
+/* ── Clients Manager ── */
+function ClientsManager() {
+  const [clients, setClients] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch(`${SB_URL}/clients?select=*&order=created_at.desc&limit=200`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setClients(d) }).catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  async function updateStatus(id, status) {
+    await fetch(`${SB_URL}/clients?id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ status }) })
+    setClients(prev => prev.map(c => c.id === id ? { ...c, status } : c))
+  }
+
+  if (loading) return <p className={s.muted}>Loading clients...</p>
+
+  return (
+    <div>
+      <h3>Clients ({clients.length})</h3>
+      {clients.length === 0 ? <p className={s.muted}>No clients registered yet.</p> : (
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+            <tbody>
+              {clients.map(c => (
+                <tr key={c.id}>
+                  <td><strong>{c.company_name || c.company || '—'}</strong></td>
+                  <td>{c.contact_name || '—'}</td>
+                  <td>{c.email || c.contact_email || '—'}</td>
+                  <td>{c.phone || c.contact_phone || '—'}</td>
+                  <td><span className={`${s.badge} ${s['b_' + (c.status || 'pending')]}`}>{c.status || 'pending'}</span></td>
+                  <td>{c.created_at ? new Date(c.created_at).toLocaleDateString() : '—'}</td>
+                  <td>
+                    <div className={s.actionBtns}>
+                      {c.status !== 'active' && <button className={s.miniBtn} onClick={() => updateStatus(c.id, 'active')}>Activate</button>}
+                      {c.status === 'active' && <button className={s.miniBtnGhost} onClick={() => updateStatus(c.id, 'inactive')}>Deactivate</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Shifts Manager ── */
+function ShiftsManager() {
+  const [shifts, setShifts] = useState([])
+  const [campaigns, setCampaigns] = useState([])
+  const [markets, setMarkets] = useState([])
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ campaign_id: '', market_id: '', date: '', start_time: '', end_time: '', role: '', pay_rate: '', status: 'open' })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([
+      fetch(`${SB_URL}/shifts?select=*,talent:talent_id(first_name,last_name),campaign:campaign_id(name)&order=date.desc&limit=200`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/campaigns?select=id,name&order=name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR }).then(r => r.json()),
+    ]).then(([sh, ca, mk]) => {
+      if (Array.isArray(sh)) setShifts(sh)
+      if (Array.isArray(ca)) setCampaigns(ca)
+      if (Array.isArray(mk)) setMarkets(mk)
+    }).catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
+
+  async function createShift(e) {
+    e.preventDefault()
+    if (!form.date || !form.role) return
+    const body = {
+      campaign_id: form.campaign_id || null,
+      market_id: form.market_id ? parseInt(form.market_id) : null,
+      date: form.date,
+      start_time: form.start_time || null,
+      end_time: form.end_time || null,
+      role: form.role,
+      pay_rate: form.pay_rate ? parseFloat(form.pay_rate) : null,
+      status: form.status,
+    }
+    const res = await fetch(`${SB_URL}/shifts`, { method: 'POST', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify(body) })
+    const data = await res.json()
+    if (res.ok && Array.isArray(data)) {
+      setShifts(prev => [data[0], ...prev])
+      setShowForm(false)
+      setForm({ campaign_id: '', market_id: '', date: '', start_time: '', end_time: '', role: '', pay_rate: '', status: 'open' })
+    }
+  }
+
+  async function updateShiftStatus(id, status) {
+    await fetch(`${SB_URL}/shifts?id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ status }) })
+    setShifts(prev => prev.map(sh => sh.id === id ? { ...sh, status } : sh))
+  }
+
+  if (loading) return <p className={s.muted}>Loading shifts...</p>
+
+  return (
+    <div>
+      <div className={s.sectionHeader}>
+        <h3>Shifts ({shifts.length})</h3>
+        <button className="btn btnPrimary" onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : 'Create Shift'}</button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={createShift} className={s.createForm}>
+          <div className={s.formRow}>
+            <div className={s.field}><label>Campaign</label>
+              <select className={s.input} value={form.campaign_id} onChange={e => set('campaign_id', e.target.value)}>
+                <option value="">No campaign</option>
+                {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div className={s.field}><label>Market</label>
+              <select className={s.input} value={form.market_id} onChange={e => set('market_id', e.target.value)}>
+                <option value="">Select market</option>
+                {markets.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className={s.formRow}>
+            <div className={s.field}><label>Date</label><input className={s.input} type="date" value={form.date} onChange={e => set('date', e.target.value)} /></div>
+            <div className={s.field}><label>Role</label>
+              <select className={s.input} value={form.role} onChange={e => set('role', e.target.value)}>
+                <option value="">Select role</option>
+                {['Brand Ambassador', 'Promotional Model', 'Bartender', 'Server', 'Team Lead', 'Field Manager', 'Street Team', 'Festival Staff', 'Demo Specialist', 'Setup / Teardown', 'Driver', 'Production Crew', 'Other'].map(r => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className={s.formRow}>
+            <div className={s.field}><label>Start Time</label><input className={s.input} type="time" value={form.start_time} onChange={e => set('start_time', e.target.value)} /></div>
+            <div className={s.field}><label>End Time</label><input className={s.input} type="time" value={form.end_time} onChange={e => set('end_time', e.target.value)} /></div>
+          </div>
+          <div className={s.formRow}>
+            <div className={s.field}><label>Pay Rate ($/hr)</label><input className={s.input} type="number" step="0.01" value={form.pay_rate} onChange={e => set('pay_rate', e.target.value)} placeholder="25.00" /></div>
+            <div className={s.field}><label>Status</label>
+              <select className={s.input} value={form.status} onChange={e => set('status', e.target.value)}>
+                {['open', 'assigned', 'confirmed', 'completed', 'cancelled'].map(st => <option key={st}>{st}</option>)}
+              </select>
+            </div>
+          </div>
+          <button type="submit" className="btn btnPrimary" disabled={!form.date || !form.role}>Create Shift</button>
+        </form>
+      )}
+
+      {shifts.length === 0 ? <p className={s.muted}>No shifts created yet. Create a campaign first, then add shifts to it.</p> : (
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Talent</th><th>Time</th><th>Rate</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {shifts.map(sh => (
+                <tr key={sh.id}>
+                  <td>{sh.date || '—'}</td>
+                  <td>{sh.campaign?.name || '—'}</td>
+                  <td>{sh.role || '—'}</td>
+                  <td>{sh.talent ? `${sh.talent.first_name} ${sh.talent.last_name || ''}` : <em className={s.muted}>Unassigned</em>}</td>
+                  <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : sh.start_time || '—'}</td>
+                  <td>{sh.pay_rate ? `$${sh.pay_rate}` : '—'}</td>
+                  <td><span className={`${s.badge} ${s['b_' + sh.status]}`}>{sh.status}</span></td>
+                  <td>
+                    <div className={s.actionBtns}>
+                      {sh.status === 'open' && <button className={s.miniBtn} onClick={() => updateShiftStatus(sh.id, 'confirmed')}>Confirm</button>}
+                      {sh.status === 'confirmed' && <button className={s.miniBtn} onClick={() => updateShiftStatus(sh.id, 'completed')}>Complete</button>}
+                      {sh.status !== 'cancelled' && sh.status !== 'completed' && <button className={s.miniBtnGhost} onClick={() => updateShiftStatus(sh.id, 'cancelled')}>Cancel</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ── Main Admin ── */
 export default function AdminDashboard() {
   const [auth, setAuth] = useState(false)
@@ -393,8 +573,10 @@ export default function AdminDashboard() {
   const tabs = [
     ['overview', 'Overview'],
     ['talent', 'Talent'],
+    ['clients', 'Clients'],
     ['requests', 'Requests'],
     ['campaigns', 'Campaigns'],
+    ['shifts', 'Shifts'],
     ['reports', 'Reports'],
   ]
 
@@ -417,8 +599,10 @@ export default function AdminDashboard() {
 
         {tab === 'overview' && <Overview />}
         {tab === 'talent' && <TalentManager />}
+        {tab === 'clients' && <ClientsManager />}
         {tab === 'requests' && <RequestsManager />}
         {tab === 'campaigns' && <CampaignManager />}
+        {tab === 'shifts' && <ShiftsManager />}
         {tab === 'reports' && <ReportsViewer />}
       </div>
     </section>
