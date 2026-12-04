@@ -20,7 +20,7 @@ export default function ServicePage({ service: sv }) {
             <h1 className={s.h1}>{sv.h1}</h1>
             <p className={s.lede}>{sv.lede}</p>
             <div className={s.btns}>
-              <a href="#contact" className="btn btnPrimary">Request a Quote</a>
+              <a href="#contact" className="btn btnPrimary">Request for Proposal</a>
               <a href="tel:+16196637262" className="btn btnGhost">Call (619) 663-7262</a>
             </div>
           </div>

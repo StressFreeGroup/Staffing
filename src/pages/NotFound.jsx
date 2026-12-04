@@ -10,9 +10,9 @@ export default function NotFound() {
         <p className={s.lede}>It may have moved. Try one of these instead:</p>
         <ul className={s.others}>
           <li><a href="/">Home</a></li>
-          <li><a href="/#work">Past Work</a></li>
+          <li><a href="/#work">Case Studies</a></li>
           {services.map((o) => <li key={o.slug}><a href={`/services/${o.slug}`}>{o.name}</a></li>)}
-          <li><a href="/#contact">Request a Quote</a></li>
+          <li><a href="/#contact">Request for Proposal</a></li>
         </ul>
       </div>
     </section>

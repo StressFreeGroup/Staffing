@@ -1,10 +1,10 @@
 import s from './Hero.module.css'
 
 const stats = [
-  ['20,000+', 'Vetted staff nationwide'],
+  ['Nationwide', 'Talent network'],
   ['75+', 'Brands served'],
   ['25+', 'Years in the field'],
-  ['50', 'States covered'],
+  ['42+', 'Markets covered'],
 ]
 
 export default function Hero() {
@@ -24,8 +24,8 @@ export default function Hero() {
             Dunkin', Boost Mobile and 75+ other leading brands.
           </p>
           <div className={s.btns}>
-            <a href="#contact" className="btn btnPrimary">Request a Quote</a>
-            <a href="#work" className="btn btnGhost">See Our Work</a>
+            <a href="#contact" className="btn btnPrimary">Request for Proposal</a>
+            <a href="#work" className="btn btnGhost">View Case Studies</a>
           </div>
         </div>
         <div className={s.mosaic} aria-hidden="false">

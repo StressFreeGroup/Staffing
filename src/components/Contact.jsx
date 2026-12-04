@@ -38,7 +38,7 @@ export default function Contact() {
     <section className={`section ${s.section}`} id="contact">
       <div className={`container ${s.grid}`}>
         <div className="reveal">
-          <span className="eyebrow">Contact</span>
+          <span className="eyebrow">Request for Proposal</span>
           <h2 className="h2">Let's staff your <em>next activation.</em></h2>
           <p className="lede">Tell us the market, dates and headcount. We'll come back with a custom proposal — usually within one business day.</p>
           <div className={s.methods}>

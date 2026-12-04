@@ -6,7 +6,7 @@ export const portals = [
     h1: 'Your career hub for event staffing.',
     lede: 'Create your profile, manage your availability, accept shifts, access training, and track your earnings — all in one place.',
     intro: [
-      'The Stress Free Talent Portal is built for the 20,000+ event professionals in our nationwide network. Whether you are a brand ambassador, promotional model, team lead, bartender, or production crew member, the portal gives you everything you need to manage your work with us.',
+      'The Stress Free Talent Portal is built for the event professionals in our nationwide network. Whether you are a brand ambassador, promotional model, team lead, bartender, or production crew member, the portal gives you everything you need to manage your work with us.',
       'Once your profile is approved, you gain access to shift opportunities matched to your skills, location, and availability. Every assignment comes with brand training materials so you show up prepared. GPS clock-in/out and photo check-ins keep things accountable on both sides.',
     ],
     features: [
@@ -44,7 +44,7 @@ export const portals = [
       ['Team Communication', 'Direct messaging with your dedicated account coordinator, team leads, and market managers. No inter-office confusion — one streamlined channel.'],
     ],
     roles: [],
-    cta: 'Request a Quote',
+    cta: 'Request for Proposal',
     ctaHref: '#contact',
   },
   {

@@ -17,7 +17,7 @@ export default function WorkPage({ work: w }) {
       <section className={s.hero}>
         <div className={`container ${s.heroGrid}`}>
           <div>
-            <Breadcrumbs items={[['Home', '/'], ['Past Work', '/#work'], [w.brand]]} />
+            <Breadcrumbs items={[['Home', '/'], ['Case Studies', '/#work'], [w.brand]]} />
             <span className="eyebrow">{w.type} · {w.where}</span>
             <h1 className={s.h1}>{w.brand}: {w.title}</h1>
             <p className={s.lede}>{w.summary}</p>
@@ -46,7 +46,7 @@ export default function WorkPage({ work: w }) {
           <aside className={s.roles}>
             <h3>Planning something similar?</h3>
             <p className={s.note}>Tell us your market, dates and headcount and we'll send a custom proposal.</p>
-            <a href="#contact" className="btn btnPrimary">Request a Quote</a>
+            <a href="#contact" className="btn btnPrimary">Request for Proposal</a>
           </aside>
         </div>
       </section>

@@ -107,7 +107,7 @@ export default function TalentNetwork() {
           <div className={s.ctaCard}>
             <h3>Need staff for your next event?</h3>
             <p>Tell us your market, dates, and headcount. We'll reply with a custom proposal and matched talent.</p>
-            <a href="#contact" className="btn btnPrimary">Request a Quote</a>
+            <a href="#contact" className="btn btnPrimary">Request for Proposal</a>
           </div>
         </div>
       </div>
