@@ -92,7 +92,7 @@ export default function TalentNetwork() {
               ))}
             </div>
             <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-              <a href="/portal/#coverage" className="btn btnGhost">View all {markets.length} markets</a>
+              <a href="/talent" className="btn btnGhost">View all {markets.length} markets</a>
             </div>
           </div>
         )}

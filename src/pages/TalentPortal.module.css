@@ -1,0 +1,90 @@
+.section { padding: 6rem 0 4rem; min-height: 100vh; }
+
+.header { text-align: center; margin-bottom: 2.5rem; }
+.header h1 { font-size: 2.4rem; font-weight: 800; margin: 0 0 .5rem; }
+.header p { color: var(--muted, #666); font-size: 1.05rem; max-width: 600px; margin: 0 auto; }
+
+/* ── Auth layout ── */
+.authLayout { display: grid; grid-template-columns: 1fr 340px; gap: 2.5rem; align-items: start; }
+.authMain { max-width: 480px; }
+.authSide { background: var(--bg-alt, #f8f7fc); border: 1px solid var(--line, #eee); border-radius: 14px; padding: 1.5rem; position: sticky; top: 100px; }
+.authSide h3 { margin: 0 0 .75rem; font-size: 1.05rem; }
+.authSide ul { margin: 0; padding-left: 1.2rem; }
+.authSide li { font-size: .88rem; color: var(--muted, #555); margin-bottom: .4rem; line-height: 1.4; }
+.trustBar { margin-top: 1rem; display: flex; flex-direction: column; gap: .3rem; font-size: .82rem; color: var(--muted, #888); }
+.trustBar strong { color: var(--purple, #6c3fa0); font-size: .88rem; }
+
+.switchText { text-align: center; margin-top: 1.25rem; font-size: .88rem; color: var(--muted, #888); }
+.linkBtn { color: var(--purple, #6c3fa0); font-weight: 600; text-decoration: underline; background: none; border: none; cursor: pointer; font-size: inherit; }
+
+/* ── Login form ── */
+.loginForm { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 14px; padding: 2rem; }
+.loginForm h2 { margin: 0 0 .5rem; font-size: 1.5rem; }
+
+/* ── Fields ── */
+.field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: 1rem; }
+.field label { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--muted, #666); }
+.input { padding: .6rem .8rem; border: 1px solid var(--line, #ddd); border-radius: 8px; font-size: .92rem; background: var(--bg, #fff); color: var(--fg, #222); transition: border-color .2s; }
+.input:focus { outline: none; border-color: var(--purple, #6c3fa0); box-shadow: 0 0 0 3px rgba(108, 63, 160, .12); }
+textarea.input { resize: vertical; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.err { color: #b91c1c; background: #fef2f2; border-radius: 8px; padding: .6rem .8rem; font-size: .85rem; }
+.muted { color: var(--muted, #888); font-size: .88rem; }
+.successMsg { background: #e6f9ed; color: #1a7d3f; border-radius: 8px; padding: .7rem 1rem; font-size: .88rem; margin-bottom: .75rem; }
+
+/* ── Dashboard ── */
+.dashHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+.dashHeader h2 { margin: 0; font-size: 1.5rem; }
+
+.tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.tab { padding: .5rem 1.1rem; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; font-size: .85rem; cursor: pointer; transition: .2s; color: var(--fg, #222); }
+.tab:hover { background: var(--bg-alt, #f5f5f5); }
+.tabActive { background: var(--purple, #6c3fa0); color: #fff; border-color: var(--purple, #6c3fa0); }
+
+/* ── Profile grid ── */
+.profileGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+.card { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 12px; padding: 1.25rem; }
+.card h3 { margin: .5rem 0 .25rem; font-size: 1.1rem; }
+.card h4 { margin: 0 0 .5rem; font-size: .92rem; color: var(--muted, #555); text-transform: uppercase; letter-spacing: .03em; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+
+.avatarBig { width: 64px; height: 64px; border-radius: 50%; background: var(--purple, #6c3fa0); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3rem; }
+
+.skillTags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.skillTag { background: var(--bg-alt, #f0f4ff); border: 1px solid var(--line, #d8e2f4); border-radius: 999px; padding: .2rem .6rem; font-size: .75rem; color: var(--muted, #555); }
+
+.socialList { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; color: var(--muted, #666); }
+
+.details { display: grid; grid-template-columns: auto 1fr; gap: .3rem .75rem; font-size: .88rem; }
+.details dt { color: var(--muted, #888); font-weight: 600; }
+.details dd { margin: 0; }
+
+/* ── Shifts ── */
+.shiftList { display: flex; flex-direction: column; gap: .5rem; }
+.shiftRow { display: flex; justify-content: space-between; align-items: center; padding: .75rem; background: var(--bg-alt, #f8f9fa); border: 1px solid var(--line, #eee); border-radius: 8px; }
+.shiftRow strong { margin-right: .5rem; }
+
+.shiftHelp { margin-top: 1.5rem; background: var(--bg-alt, #f8f7fc); border-radius: 10px; padding: 1.25rem; }
+.shiftHelp h4 { margin: 0 0 .5rem; font-size: .92rem; }
+.shiftHelp ol { margin: 0; padding-left: 1.2rem; }
+.shiftHelp li { font-size: .85rem; color: var(--muted, #555); margin-bottom: .3rem; }
+
+.statusBadge { padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.status_active, .status_confirmed { background: #e6f9ed; color: #1a7d3f; }
+.status_completed { background: #e8f0fe; color: #2d6cce; }
+.status_pending, .status_new { background: #fef3cd; color: #856404; }
+.status_cancelled { background: #f5f5f5; color: #888; }
+
+/* ── Edit form ── */
+.editForm { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 14px; padding: 1.5rem; }
+.editForm h3 { margin: 0 0 1rem; }
+
+/* ── Responsive ── */
+@media (max-width: 800px) {
+  .authLayout { grid-template-columns: 1fr; }
+  .authSide { position: static; order: -1; }
+  .header h1 { font-size: 1.8rem; }
+  .row { grid-template-columns: 1fr; }
+  .profileGrid { grid-template-columns: 1fr; }
+}

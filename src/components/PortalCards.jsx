@@ -3,7 +3,7 @@ import s from './PortalCards.module.css'
 const portals = [
   {
     slug: 'talent-portal',
-    href: '/portal/#coverage',
+    href: '/talent',
     title: 'Talent Portal',
     desc: 'Where our professionals manage profiles, availability, certifications, shifts, training, and earnings.',
     highlights: ['Profile & skills management', 'Shift assignments & GPS check-in', 'Training materials & brand education', 'Earnings history & documents'],

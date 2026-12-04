@@ -10,7 +10,7 @@ export default function BrandMascots() {
         <div className={s.text}>
           <h2 className="h2">Be Stress Free.<br /><em>Not stressed out.</em></h2>
           <p className="lede">We handle the staffing so you can focus on the brand. From sourcing and vetting to training and field management, every detail is covered before your team ever clocks in.</p>
-          <a href="/portal/#coverage" className="btn btnPrimary">Explore the Talent Portal</a>
+          <a href="/talent" className="btn btnPrimary">Explore the Talent Portal</a>
         </div>
       </div>
     </section>
