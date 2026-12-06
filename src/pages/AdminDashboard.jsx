@@ -524,24 +524,66 @@ function ClientsManager() {
 }
 
 /* ── Shifts Manager ── */
+/* ── Talent Assign Picker (inline search for shift assignment) ── */
+function TalentAssignPicker({ shiftMarketId, onAssign, onCancel }) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [searching, setSearching] = useState(false)
+
+  async function doSearch(q) {
+    if (!q || q.length < 2) { setResults([]); return }
+    setSearching(true)
+    let url = `${SB_URL}/talent?select=id,first_name,last_name,email,market_id,status,tier&status=eq.active&admin_only=not.eq.true&or=(first_name.ilike.*${encodeURIComponent(q)}*,last_name.ilike.*${encodeURIComponent(q)}*,email.ilike.*${encodeURIComponent(q)}*)&limit=10`
+    if (shiftMarketId) url += `&market_id=eq.${shiftMarketId}`
+    const res = await fetch(url, { headers: HDR })
+    const data = await res.json()
+    if (Array.isArray(data)) setResults(data)
+    setSearching(false)
+  }
+
+  useEffect(() => { const t = setTimeout(() => doSearch(query), 300); return () => clearTimeout(t) }, [query])
+
+  return (
+    <div className={s.assignPicker}>
+      <input className={s.input} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search active talent by name..." autoFocus style={{ marginBottom: '.4rem', width: '100%' }} />
+      {searching && <p className={s.muted} style={{ fontSize: '.75rem' }}>Searching...</p>}
+      {results.length > 0 && (
+        <div className={s.assignResults}>
+          {results.map(t => (
+            <button key={t.id} className={s.assignRow} onClick={() => onAssign(t.id, `${t.first_name} ${t.last_name || ''}`)}>
+              <strong>{t.first_name} {t.last_name || ''}</strong>
+              <span className={s.muted} style={{ fontSize: '.72rem' }}>{t.email || ''} · {t.tier || 'unvetted'}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {query.length >= 2 && !searching && results.length === 0 && <p className={s.muted} style={{ fontSize: '.75rem' }}>No active talent found{shiftMarketId ? ' in this market' : ''}.</p>}
+      <button className={s.miniBtnGhost} onClick={onCancel} style={{ marginTop: '.3rem' }}>Cancel</button>
+    </div>
+  )
+}
+
 function ShiftsManager() {
   const [shifts, setShifts] = useState([])
   const [campaigns, setCampaigns] = useState([])
   const [markets, setMarkets] = useState([])
   const [showForm, setShowForm] = useState(false)
+  const [assigning, setAssigning] = useState(null) // shift id being assigned
   const [form, setForm] = useState({ campaign_id: '', market_id: '', date: '', start_time: '', end_time: '', role: '', pay_rate: '', status: 'open' })
   const [loading, setLoading] = useState(true)
 
+  async function loadShifts() {
+    const res = await fetch(`${SB_URL}/shifts?select=*,talent:talent_id(first_name,last_name),campaign:campaign_id(name)&order=date.desc&limit=200`, { headers: HDR })
+    const data = await res.json()
+    if (Array.isArray(data)) setShifts(data)
+  }
+
   useEffect(() => {
     Promise.all([
-      fetch(`${SB_URL}/shifts?select=*,talent:talent_id(first_name,last_name),campaign:campaign_id(name)&order=date.desc&limit=200`, { headers: HDR }).then(r => r.json()),
-      fetch(`${SB_URL}/campaigns?select=id,name&order=name`, { headers: HDR }).then(r => r.json()),
-      fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR }).then(r => r.json()),
-    ]).then(([sh, ca, mk]) => {
-      if (Array.isArray(sh)) setShifts(sh)
-      if (Array.isArray(ca)) setCampaigns(ca)
-      if (Array.isArray(mk)) setMarkets(mk)
-    }).catch(() => {}).finally(() => setLoading(false))
+      loadShifts(),
+      fetch(`${SB_URL}/campaigns?select=id,name&order=name`, { headers: HDR }).then(r => r.json()).then(d => { if (Array.isArray(d)) setCampaigns(d) }),
+      fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR }).then(r => r.json()).then(d => { if (Array.isArray(d)) setMarkets(d) }),
+    ]).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
@@ -562,15 +604,26 @@ function ShiftsManager() {
     const res = await fetch(`${SB_URL}/shifts`, { method: 'POST', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify(body) })
     const data = await res.json()
     if (res.ok && Array.isArray(data)) {
-      setShifts(prev => [data[0], ...prev])
       setShowForm(false)
       setForm({ campaign_id: '', market_id: '', date: '', start_time: '', end_time: '', role: '', pay_rate: '', status: 'open' })
+      loadShifts()
     }
   }
 
   async function updateShiftStatus(id, status) {
     await fetch(`${SB_URL}/shifts?id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ status }) })
     setShifts(prev => prev.map(sh => sh.id === id ? { ...sh, status } : sh))
+  }
+
+  async function assignTalent(shiftId, talentId, talentName) {
+    await fetch(`${SB_URL}/shifts?id=eq.${shiftId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ talent_id: talentId, status: 'assigned' }) })
+    setShifts(prev => prev.map(sh => sh.id === shiftId ? { ...sh, talent_id: talentId, talent: { first_name: talentName.split(' ')[0], last_name: talentName.split(' ').slice(1).join(' ') }, status: 'assigned' } : sh))
+    setAssigning(null)
+  }
+
+  async function unassignTalent(shiftId) {
+    await fetch(`${SB_URL}/shifts?id=eq.${shiftId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ talent_id: null, status: 'open' }) })
+    setShifts(prev => prev.map(sh => sh.id === shiftId ? { ...sh, talent_id: null, talent: null, status: 'open' } : sh))
   }
 
   if (loading) return <p className={s.muted}>Loading shifts...</p>
@@ -633,13 +686,26 @@ function ShiftsManager() {
                   <td>{sh.date || '—'}</td>
                   <td>{sh.campaign?.name || '—'}</td>
                   <td>{sh.role || '—'}</td>
-                  <td>{sh.talent ? `${sh.talent.first_name} ${sh.talent.last_name || ''}` : <em className={s.muted}>Unassigned</em>}</td>
+                  <td style={{ position: 'relative', minWidth: '180px' }}>
+                    {sh.talent ? (
+                      <div className={s.assignedTalent}>
+                        <span>{sh.talent.first_name} {sh.talent.last_name || ''}</span>
+                        {sh.status !== 'completed' && sh.status !== 'cancelled' && (
+                          <button className={s.miniBtnGhost} onClick={() => unassignTalent(sh.id)} style={{ fontSize: '.65rem', padding: '.1rem .3rem' }}>✕</button>
+                        )}
+                      </div>
+                    ) : assigning === sh.id ? (
+                      <TalentAssignPicker shiftMarketId={sh.market_id} onAssign={(tid, name) => assignTalent(sh.id, tid, name)} onCancel={() => setAssigning(null)} />
+                    ) : (
+                      <button className={s.miniBtn} onClick={() => setAssigning(sh.id)}>Assign</button>
+                    )}
+                  </td>
                   <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : sh.start_time || '—'}</td>
                   <td>{sh.pay_rate ? `$${sh.pay_rate}` : '—'}</td>
                   <td><span className={`${s.badge} ${s['b_' + sh.status]}`}>{sh.status}</span></td>
                   <td>
                     <div className={s.actionBtns}>
-                      {sh.status === 'open' && <button className={s.miniBtn} onClick={() => updateShiftStatus(sh.id, 'confirmed')}>Confirm</button>}
+                      {sh.status === 'assigned' && <button className={s.miniBtn} onClick={() => updateShiftStatus(sh.id, 'confirmed')}>Confirm</button>}
                       {sh.status === 'confirmed' && <button className={s.miniBtn} onClick={() => updateShiftStatus(sh.id, 'completed')}>Complete</button>}
                       {sh.status !== 'cancelled' && sh.status !== 'completed' && <button className={s.miniBtnGhost} onClick={() => updateShiftStatus(sh.id, 'cancelled')}>Cancel</button>}
                     </div>
