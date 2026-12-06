@@ -56,23 +56,138 @@ function Overview() {
   )
 }
 
+/* ── Talent Detail Panel ── */
+function TalentDetail({ talent: t, markets, marketList, onSave, onClose }) {
+  const [form, setForm] = useState({
+    first_name: t.first_name || '', last_name: t.last_name || '',
+    email: t.email || '', phone: t.phone || '', phone2: t.phone2 || '',
+    location: t.location || '', market_id: t.market_id || '',
+    status: t.status || 'new', tier: t.tier || '',
+    bio: t.bio || '', height: t.height || '', weight: t.weight || '',
+    day_rate: t.day_rate || '', hourly_rate: t.hourly_rate || '', rating: t.rating || '',
+    social_instagram: t.social_instagram || '', social_tiktok: t.social_tiktok || '',
+    social_linkedin: t.social_linkedin || '', social_facebook: t.social_facebook || '',
+    website: t.website || '',
+    admin_notes: t.admin_notes || '', notes: t.notes || '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
+
+  async function handleSave() {
+    setSaving(true)
+    const patch = {
+      first_name: form.first_name, last_name: form.last_name || null,
+      email: form.email || null, phone: form.phone || null, phone2: form.phone2 || null,
+      location: form.location || null, market_id: form.market_id ? parseInt(form.market_id) : null,
+      status: form.status, tier: form.tier || null,
+      bio: form.bio || null, height: form.height || null, weight: form.weight || null,
+      day_rate: form.day_rate ? parseFloat(form.day_rate) : null,
+      hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : null,
+      rating: form.rating ? parseFloat(form.rating) : null,
+      social_instagram: form.social_instagram || null, social_tiktok: form.social_tiktok || null,
+      social_linkedin: form.social_linkedin || null, social_facebook: form.social_facebook || null,
+      website: form.website || null,
+      admin_notes: form.admin_notes || null, notes: form.notes || null,
+    }
+    await onSave(t.id, patch)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+    setSaving(false)
+  }
+
+  return (
+    <div className={s.detailPanel}>
+      <div className={s.detailHeader}>
+        <h3>{t.first_name} {t.last_name || ''}</h3>
+        <button className={s.miniBtnGhost} onClick={onClose}>Close</button>
+      </div>
+      {saved && <div className={s.savedMsg}>Saved.</div>}
+      <div className={s.detailMeta}>
+        <span className={`${s.badge} ${s['b_' + (t.status || 'new')]}`}>{t.status || 'new'}</span>
+        <span className={s.muted}>ID: {t.id?.slice(0, 8)}...</span>
+        <span className={s.muted}>Source: {t.source?.join(', ')}</span>
+        {t.source_detail?.length > 0 && <span className={s.muted}>Detail: {t.source_detail.join(', ')}</span>}
+        <span className={s.muted}>Added: {t.created_at ? new Date(t.created_at).toLocaleDateString() : '—'}</span>
+      </div>
+      <div className={s.detailGrid}>
+        <div className={s.field}><label>First Name</label><input className={s.input} value={form.first_name} onChange={e => set('first_name', e.target.value)} /></div>
+        <div className={s.field}><label>Last Name</label><input className={s.input} value={form.last_name} onChange={e => set('last_name', e.target.value)} /></div>
+        <div className={s.field}><label>Email</label><input className={s.input} value={form.email} onChange={e => set('email', e.target.value)} /></div>
+        <div className={s.field}><label>Phone</label><input className={s.input} value={form.phone} onChange={e => set('phone', e.target.value)} /></div>
+        <div className={s.field}><label>Phone 2</label><input className={s.input} value={form.phone2} onChange={e => set('phone2', e.target.value)} /></div>
+        <div className={s.field}><label>Location</label><input className={s.input} value={form.location} onChange={e => set('location', e.target.value)} /></div>
+        <div className={s.field}><label>Market</label>
+          <select className={s.input} value={form.market_id} onChange={e => set('market_id', e.target.value)}>
+            <option value="">Unassigned</option>
+            {marketList.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Status</label>
+          <select className={s.input} value={form.status} onChange={e => set('status', e.target.value)}>
+            {['new', 'active', 'inactive', 'do-not-use'].map(st => <option key={st}>{st}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Tier</label>
+          <select className={s.input} value={form.tier} onChange={e => set('tier', e.target.value)}>
+            <option value="">—</option>
+            {['unvetted', 'vetted', 'preferred', 'elite'].map(t => <option key={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Rating (1-5)</label><input className={s.input} type="number" step="0.1" min="1" max="5" value={form.rating} onChange={e => set('rating', e.target.value)} /></div>
+        <div className={s.field}><label>Day Rate</label><input className={s.input} type="number" step="0.01" value={form.day_rate} onChange={e => set('day_rate', e.target.value)} placeholder="$" /></div>
+        <div className={s.field}><label>Hourly Rate</label><input className={s.input} type="number" step="0.01" value={form.hourly_rate} onChange={e => set('hourly_rate', e.target.value)} placeholder="$" /></div>
+        <div className={s.field}><label>Height</label><input className={s.input} value={form.height} onChange={e => set('height', e.target.value)} /></div>
+        <div className={s.field}><label>Weight</label><input className={s.input} value={form.weight} onChange={e => set('weight', e.target.value)} /></div>
+        <div className={s.field}><label>Instagram</label><input className={s.input} value={form.social_instagram} onChange={e => set('social_instagram', e.target.value)} /></div>
+        <div className={s.field}><label>TikTok</label><input className={s.input} value={form.social_tiktok} onChange={e => set('social_tiktok', e.target.value)} /></div>
+        <div className={s.field}><label>LinkedIn</label><input className={s.input} value={form.social_linkedin} onChange={e => set('social_linkedin', e.target.value)} /></div>
+        <div className={s.field}><label>Facebook</label><input className={s.input} value={form.social_facebook} onChange={e => set('social_facebook', e.target.value)} /></div>
+        <div className={s.field}><label>Website</label><input className={s.input} value={form.website} onChange={e => set('website', e.target.value)} /></div>
+      </div>
+      {t.certifications?.length > 0 && (
+        <div style={{ marginTop: '0.75rem' }}><label className={s.muted} style={{ fontSize: '.75rem', fontWeight: 600, textTransform: 'uppercase' }}>Skills</label>
+          <div className={s.detailTags}>{t.certifications.map(c => <span key={c} className={s.detailTag}>{c}</span>)}</div>
+        </div>
+      )}
+      {t.languages?.length > 0 && (
+        <div style={{ marginTop: '0.5rem' }}><label className={s.muted} style={{ fontSize: '.75rem', fontWeight: 600, textTransform: 'uppercase' }}>Languages</label>
+          <p style={{ fontSize: '.88rem' }}>{t.languages.join(', ')}</p>
+        </div>
+      )}
+      <div className={s.field} style={{ marginTop: '0.75rem' }}><label>Bio / Notes (public)</label><textarea className={s.input} value={form.bio} onChange={e => set('bio', e.target.value)} rows={3} /></div>
+      <div className={s.field}><label>Admin Notes (internal only)</label><textarea className={s.input} value={form.admin_notes} onChange={e => set('admin_notes', e.target.value)} rows={2} /></div>
+      <div className={s.detailActions}>
+        <button className="btn btnPrimary" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+        <button className={s.miniBtnGhost} onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
 /* ── Talent Manager ── */
 function TalentManager() {
   const [talent, setTalent] = useState([])
   const [markets, setMarkets] = useState({})
-  const [filters, setFilters] = useState({ search: '', market_id: '', status: '', source: '' })
+  const [marketList, setMarketList] = useState([])
+  const [filters, setFilters] = useState({ search: '', market_id: '', status: '', source: '', showHidden: false })
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
-  const [editing, setEditing] = useState(null)
+  const [selected, setSelected] = useState(null)
   const PAGE = 25
 
   useEffect(() => {
     fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR })
-      .then(r => r.json()).then(d => { const m = {}; if (Array.isArray(d)) d.forEach(x => { m[x.id] = `${x.name}${x.state ? ', ' + x.state : ''}` }); setMarkets(m) }).catch(() => {})
+      .then(r => r.json()).then(d => {
+        const m = {}; if (Array.isArray(d)) { d.forEach(x => { m[x.id] = `${x.name}${x.state ? ', ' + x.state : ''}` }); setMarketList(d) }
+        setMarkets(m)
+      }).catch(() => {})
   }, [])
 
   async function search(pg = 0) {
-    let url = `${SB_URL}/talent?select=id,first_name,last_name,email,phone,location,market_id,status,tier,source,source_detail,certifications,rating,created_at&order=created_at.desc`
+    let url = `${SB_URL}/talent?select=*&order=created_at.desc`
+    if (!filters.showHidden) url += '&admin_only=not.eq.true'
     if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*,email.ilike.*${encodeURIComponent(filters.search)}*)`
     if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
     if (filters.status) url += `&status=eq.${filters.status}`
@@ -89,13 +204,26 @@ function TalentManager() {
   async function updateTalent(id, patch) {
     await fetch(`${SB_URL}/talent?id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(patch) })
     search(page)
-    setEditing(null)
+    setSelected(null)
+  }
+
+  async function openDetail(t) {
+    // Fetch full record
+    const res = await fetch(`${SB_URL}/talent?id=eq.${t.id}&select=*`, { headers: HDR })
+    const data = await res.json()
+    if (Array.isArray(data) && data.length > 0) setSelected(data[0])
   }
 
   return (
     <div>
+      {selected && <TalentDetail talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onClose={() => setSelected(null)} />}
+
       <form onSubmit={e => { e.preventDefault(); search(0) }} className={s.filterBar}>
         <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search name or email" />
+        <select className={s.input} value={filters.market_id} onChange={e => setFilters(f => ({ ...f, market_id: e.target.value }))}>
+          <option value="">All Markets</option>
+          {marketList.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
+        </select>
         <select className={s.input} value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}>
           <option value="">All Status</option>
           {['new', 'active', 'inactive', 'do-not-use'].map(st => <option key={st}>{st}</option>)}
@@ -104,29 +232,33 @@ function TalentManager() {
           <option value="">All Sources</option>
           {['Alternative Brand Marketing', 'Look Media | The Sampling Agency', 'Stress Free Group'].map(src => <option key={src}>{src}</option>)}
         </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: '.78rem', whiteSpace: 'nowrap' }}>
+          <input type="checkbox" checked={filters.showHidden} onChange={e => setFilters(f => ({ ...f, showHidden: e.target.checked }))} /> Show hidden
+        </label>
         <button type="submit" className="btn btnPrimary">Search</button>
       </form>
 
-      <p className={s.resultCount}>{total.toLocaleString()} talent found</p>
+      <p className={s.resultCount}>{total.toLocaleString()} talent found{filters.showHidden ? ' (including hidden)' : ''}</p>
 
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
-            <tr><th>Name</th><th>Email</th><th>Market</th><th>Status</th><th>Tier</th><th>Source</th><th>Actions</th></tr>
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Market</th><th>Status</th><th>Tier</th><th>Source</th><th>Actions</th></tr>
           </thead>
           <tbody>
             {talent.map(t => (
-              <tr key={t.id}>
+              <tr key={t.id} className={t.admin_only ? s.rowDim : ''} onClick={() => openDetail(t)} style={{ cursor: 'pointer' }}>
                 <td><strong>{t.first_name} {t.last_name || ''}</strong></td>
                 <td>{t.email || '—'}</td>
+                <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
                 <td><span className={`${s.badge} ${s['b_' + (t.status || 'new')]}`}>{t.status || 'new'}</span></td>
                 <td>{t.tier || '—'}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
-                    {t.status !== 'active' && <button className={s.miniBtn} onClick={() => updateTalent(t.id, { status: 'active', tier: 'vetted' })}>Approve</button>}
-                    {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={() => updateTalent(t.id, { status: 'inactive' })}>Deactivate</button>}
+                    {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active', tier: 'vetted' }) }}>Approve</button>}
+                    {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }) }}>Deactivate</button>}
                   </div>
                 </td>
               </tr>

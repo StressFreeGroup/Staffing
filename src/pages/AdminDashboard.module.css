@@ -88,6 +88,18 @@ textarea.input { resize: vertical; }
 /* ── Report data ── */
 .reportData { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .82rem; color: var(--fg, #333); margin: .4rem 0; }
 
+/* ── Talent Detail Panel ── */
+.detailPanel { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 8px 28px rgba(28,16,35,0.08); }
+.detailHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.detailHeader h3 { margin: 0; font-size: 1.3rem; }
+.detailMeta { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: center; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line, #eee); }
+.detailGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .5rem .75rem; }
+.detailTags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
+.detailTag { padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: #f0e6ff; color: #6c3fa0; }
+.detailActions { display: flex; gap: .6rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line, #eee); }
+.savedMsg { background: #e6f9ed; color: #1a7d3f; padding: .4rem .75rem; border-radius: 8px; font-size: .82rem; font-weight: 600; margin-bottom: .75rem; }
+.rowDim { opacity: 0.5; }
+
 /* ── Responsive ── */
 @media (max-width: 700px) {
   .adminHeader h1 { font-size: 1.5rem; }
@@ -95,4 +107,5 @@ textarea.input { resize: vertical; }
   .formRow { grid-template-columns: 1fr; }
   .filterBar { flex-direction: column; }
   .table { font-size: .78rem; }
+  .detailGrid { grid-template-columns: 1fr 1fr; }
 }
