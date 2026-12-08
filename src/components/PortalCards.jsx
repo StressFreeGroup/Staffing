@@ -3,7 +3,7 @@ import s from './PortalCards.module.css'
 const portals = [
   {
     slug: 'talent-portal',
-    href: '/talent',
+    href: '/portal',
     title: 'Talent Portal',
     desc: 'Where our professionals manage profiles, availability, certifications, shifts, training, and earnings.',
     highlights: ['Profile & skills management', 'Shift assignments & GPS check-in', 'Training materials & brand education', 'Earnings history & documents'],
@@ -19,7 +19,7 @@ const portals = [
   },
   {
     slug: 'client-portal',
-    href: '/client',
+    href: '/portal',
     title: 'Client Portal',
     desc: 'Your campaign command center. Submit requests, review staff, approve teams, and track every activation in real time.',
     highlights: ['Submit staffing requests', 'Review & approve talent', 'Real-time shift tracking', 'Invoices & budget tracking'],
@@ -36,7 +36,7 @@ const portals = [
   },
   {
     slug: 'reporting-portal',
-    href: '/reports',
+    href: '/portal',
     title: 'Reporting Portal',
     desc: 'Quantitative and qualitative reporting that drives smarter campaigns. Real numbers, real photos, real feedback.',
     highlights: ['Impressions & interaction data', 'GPS-verified attendance', 'Photo documentation', 'ROI dashboards & exports'],
