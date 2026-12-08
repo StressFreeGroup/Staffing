@@ -752,36 +752,300 @@ function TalentPicker({ shiftMarketId, onAssign, onCancel }) {
 
 function AdminReports() {
   const [reports, setReports] = useState([])
+  const [campaigns, setCampaigns] = useState([])
   const [loading, setLoading] = useState(true)
+  const [showCreate, setShowCreate] = useState(false)
+  const [reportType, setReportType] = useState('recap')
+  const [expanded, setExpanded] = useState(null)
 
   useEffect(() => {
-    fetch(`${SB_URL}/reports?select=*&order=created_at.desc&limit=100`, { headers: HDR })
-      .then(r => r.json()).then(d => { if (Array.isArray(d)) setReports(d) })
-      .catch(() => {}).finally(() => setLoading(false))
+    Promise.all([
+      fetch(`${SB_URL}/reports?select=*&order=created_at.desc&limit=200`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/campaigns?select=id,name&order=name`, { headers: HDR }).then(r => r.json()),
+    ]).then(([rData, cData]) => {
+      if (Array.isArray(rData)) setReports(rData)
+      if (Array.isArray(cData)) setCampaigns(cData)
+    }).catch(() => {}).finally(() => setLoading(false))
   }, [])
+
+  async function createReport(body) {
+    const res = await fetch(`${SB_URL}/reports`, { method: 'POST', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify(body) })
+    const data = await res.json()
+    if (res.ok && Array.isArray(data)) { setReports(prev => [data[0], ...prev]); setShowCreate(false) }
+  }
+
+  async function updateReportStatus(id, status) {
+    await fetch(`${SB_URL}/reports?id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ status }) })
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status } : r))
+  }
 
   if (loading) return <p className={s.muted}>Loading reports...</p>
 
   return (
     <div>
-      <h3>Reports ({reports.length})</h3>
-      {reports.length === 0 ? <p className={s.muted}>No reports submitted yet.</p> : (
-        <div className={s.tableWrap}>
-          <table className={s.table}>
-            <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
-            <tbody>
-              {reports.map(r => (
-                <tr key={r.id}>
-                  <td><strong>{r.title || 'Untitled'}</strong></td>
-                  <td>{r.report_type}</td>
-                  <td><Badge status={r.status} /></td>
-                  <td className={s.muted}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}</td>
-                </tr>
+      <div className={s.sectionHeader}>
+        <h3>Reports ({reports.length})</h3>
+        <button className="btn btnPrimary" onClick={() => setShowCreate(!showCreate)}>{showCreate ? 'Cancel' : 'Create Report'}</button>
+      </div>
+
+      {showCreate && (
+        <div className={s.createForm}>
+          <div className={s.field} style={{ marginBottom: '1rem' }}>
+            <label>Report Type</label>
+            <div className={s.chipGrid}>
+              {[['recap', 'Event Recap'], ['timesheet', 'Timesheet'], ['proposal', 'Staffing Proposal'], ['invoice', 'Invoice']].map(([k, label]) => (
+                <button key={k} type="button" className={`${s.chip} ${reportType === k ? s.chipActive : ''}`} onClick={() => setReportType(k)}>{label}</button>
               ))}
+            </div>
+          </div>
+          {reportType === 'recap' && <RecapForm campaigns={campaigns} onSubmit={createReport} />}
+          {reportType === 'timesheet' && <TimesheetForm campaigns={campaigns} onSubmit={createReport} />}
+          {reportType === 'proposal' && <ProposalForm campaigns={campaigns} onSubmit={createReport} />}
+          {reportType === 'invoice' && <InvoiceForm campaigns={campaigns} onSubmit={createReport} />}
+        </div>
+      )}
+
+      {reports.length === 0 ? <p className={s.muted}>No reports submitted yet. Create a report above.</p> : (
+        <div>
+          {reports.map(r => (
+            <div key={r.id} className={s.reportCard} onClick={() => setExpanded(expanded === r.id ? null : r.id)}>
+              <div className={s.requestHeader}>
+                <div>
+                  <strong>{r.title || 'Untitled'}</strong>
+                  <span className={s.muted} style={{ marginLeft: '.5rem' }}>{r.report_type}</span>
+                </div>
+                <div className={s.actionBtns}>
+                  <Badge status={r.status} />
+                  {r.status === 'draft' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateReportStatus(r.id, 'sent') }}>Send</button>}
+                  {r.status === 'sent' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateReportStatus(r.id, 'approved') }}>Approve</button>}
+                </div>
+              </div>
+              <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
+              {expanded === r.id && r.content && (
+                <div className={s.reportContent}>
+                  {r.report_type === 'recap' && <RecapDisplay data={r.content} />}
+                  {r.report_type === 'timesheet' && <TimesheetDisplay data={r.content} />}
+                  {r.report_type === 'proposal' && <ProposalDisplay data={r.content} />}
+                  {r.report_type === 'invoice' && <InvoiceDisplay data={r.content} />}
+                  {!['recap', 'timesheet', 'proposal', 'invoice'].includes(r.report_type) && <pre style={{ fontSize: '.82rem', whiteSpace: 'pre-wrap' }}>{JSON.stringify(r.content, null, 2)}</pre>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Report Creation Forms ── */
+function RecapForm({ campaigns, onSubmit }) {
+  const [f, setF] = useState({ campaign_id: '', date: '', market: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '', photos: '' })
+  function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
+  return (
+    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'recap', title: `Recap: ${f.market || 'Event'} ${f.date}`, status: 'submitted', content: { ...f, impressions: +f.impressions || 0, samples: +f.samples || 0, interactions: +f.interactions || 0, leads: +f.leads || 0, photos: +f.photos || 0 } }) }}>
+      <h4>Event Recap</h4>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Campaign</label>
+          <select className={s.input} value={f.campaign_id} onChange={e => set('campaign_id', e.target.value)}>
+            <option value="">Select campaign</option>
+            {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Date</label><input className={s.input} type="date" value={f.date} onChange={e => set('date', e.target.value)} /></div>
+      </div>
+      <div className={s.field}><label>Market / Location</label><input className={s.input} value={f.market} onChange={e => set('market', e.target.value)} placeholder="e.g. San Diego, CA — Costco Mission Valley" /></div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Impressions</label><input className={s.input} type="number" value={f.impressions} onChange={e => set('impressions', e.target.value)} /></div>
+        <div className={s.field}><label>Samples Distributed</label><input className={s.input} type="number" value={f.samples} onChange={e => set('samples', e.target.value)} /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Interactions</label><input className={s.input} type="number" value={f.interactions} onChange={e => set('interactions', e.target.value)} /></div>
+        <div className={s.field}><label>Leads Captured</label><input className={s.input} type="number" value={f.leads} onChange={e => set('leads', e.target.value)} /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Photos Taken</label><input className={s.input} type="number" value={f.photos} onChange={e => set('photos', e.target.value)} /></div>
+        <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={f.weather} onChange={e => set('weather', e.target.value)} placeholder="Sunny, 75F, high traffic" /></div>
+      </div>
+      <div className={s.field}><label>Consumer Feedback / Notes</label><textarea className={s.input} value={f.feedback} onChange={e => set('feedback', e.target.value)} rows={3} placeholder="What did consumers say? Reactions, questions, objections, notable moments." /></div>
+      <button type="submit" className="btn btnPrimary">Submit Recap</button>
+    </form>
+  )
+}
+
+function TimesheetForm({ campaigns, onSubmit }) {
+  const [f, setF] = useState({ campaign_id: '', date: '', start_time: '', end_time: '', hours: '', role: '', rate: '', notes: '' })
+  function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
+  return (
+    <form onSubmit={e => { e.preventDefault(); const hrs = +f.hours || 0; const rt = +f.rate || 0; onSubmit({ report_type: 'timesheet', title: `Timesheet: ${f.date} (${hrs}h)`, status: 'submitted', content: { ...f, hours: hrs, rate: rt, total: hrs * rt } }) }}>
+      <h4>Timesheet</h4>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Campaign</label>
+          <select className={s.input} value={f.campaign_id} onChange={e => set('campaign_id', e.target.value)}>
+            <option value="">Select campaign</option>
+            {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Date</label><input className={s.input} type="date" value={f.date} onChange={e => set('date', e.target.value)} /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Start Time</label><input className={s.input} type="time" value={f.start_time} onChange={e => set('start_time', e.target.value)} /></div>
+        <div className={s.field}><label>End Time</label><input className={s.input} type="time" value={f.end_time} onChange={e => set('end_time', e.target.value)} /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Total Hours</label><input className={s.input} type="number" step="0.5" value={f.hours} onChange={e => set('hours', e.target.value)} /></div>
+        <div className={s.field}><label>Rate ($/hr)</label><input className={s.input} type="number" step="0.01" value={f.rate} onChange={e => set('rate', e.target.value)} /></div>
+      </div>
+      <div className={s.field}><label>Role</label><input className={s.input} value={f.role} onChange={e => set('role', e.target.value)} placeholder="Brand Ambassador, Team Lead, etc." /></div>
+      <div className={s.field}><label>Notes</label><textarea className={s.input} value={f.notes} onChange={e => set('notes', e.target.value)} rows={2} /></div>
+      <button type="submit" className="btn btnPrimary">Submit Timesheet</button>
+    </form>
+  )
+}
+
+function ProposalForm({ campaigns, onSubmit }) {
+  const [f, setF] = useState({ client: '', campaign: '', market: '', dates: '', headcount: '', roles: '', rate_type: 'hourly', rate: '', total_budget: '', scope: '', requirements: '' })
+  function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
+  return (
+    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'proposal', title: `Proposal: ${f.client || f.campaign || 'New Program'}`, status: 'draft', content: f }) }}>
+      <h4>Staffing Proposal</h4>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Client / Brand</label><input className={s.input} value={f.client} onChange={e => set('client', e.target.value)} /></div>
+        <div className={s.field}><label>Campaign / Program Name</label><input className={s.input} value={f.campaign} onChange={e => set('campaign', e.target.value)} /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Market</label><input className={s.input} value={f.market} onChange={e => set('market', e.target.value)} /></div>
+        <div className={s.field}><label>Dates</label><input className={s.input} value={f.dates} onChange={e => set('dates', e.target.value)} placeholder="Jan 15-17, 2027" /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Headcount</label><input className={s.input} type="number" value={f.headcount} onChange={e => set('headcount', e.target.value)} /></div>
+        <div className={s.field}><label>Roles Needed</label><input className={s.input} value={f.roles} onChange={e => set('roles', e.target.value)} placeholder="Brand Ambassador (4), Team Lead (1)" /></div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Rate Type</label>
+          <select className={s.input} value={f.rate_type} onChange={e => set('rate_type', e.target.value)}>
+            {['hourly', 'day', 'flat'].map(rt => <option key={rt}>{rt}</option>)}
+          </select>
+        </div>
+        <div className={s.field}><label>Rate ($)</label><input className={s.input} type="number" step="0.01" value={f.rate} onChange={e => set('rate', e.target.value)} /></div>
+      </div>
+      <div className={s.field}><label>Total Budget</label><input className={s.input} value={f.total_budget} onChange={e => set('total_budget', e.target.value)} placeholder="$5,000" /></div>
+      <div className={s.field}><label>Scope of Work</label><textarea className={s.input} value={f.scope} onChange={e => set('scope', e.target.value)} rows={3} placeholder="Describe the activation, deliverables, and expected outcomes..." /></div>
+      <div className={s.field}><label>Requirements / Attire</label><textarea className={s.input} value={f.requirements} onChange={e => set('requirements', e.target.value)} rows={2} placeholder="Dress code, certifications, language requirements..." /></div>
+      <button type="submit" className="btn btnPrimary">Save Proposal (Draft)</button>
+    </form>
+  )
+}
+
+function InvoiceForm({ campaigns, onSubmit }) {
+  const [f, setF] = useState({ client: '', campaign_id: '', date: '', due_date: '', line_items: [{ desc: '', qty: '', rate: '' }], notes: '' })
+  function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
+  function setLine(i, k, v) { setF(prev => { const items = [...prev.line_items]; items[i] = { ...items[i], [k]: v }; return { ...prev, line_items: items } }) }
+  function addLine() { setF(prev => ({ ...prev, line_items: [...prev.line_items, { desc: '', qty: '', rate: '' }] })) }
+  const total = f.line_items.reduce((sum, li) => sum + ((+li.qty || 0) * (+li.rate || 0)), 0)
+  return (
+    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'invoice', title: `Invoice: ${f.client || 'Client'} ${f.date}`, status: 'draft', content: { ...f, total, line_items: f.line_items.map(li => ({ ...li, qty: +li.qty || 0, rate: +li.rate || 0, amount: (+li.qty || 0) * (+li.rate || 0) })) } }) }}>
+      <h4>Invoice</h4>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Client</label><input className={s.input} value={f.client} onChange={e => set('client', e.target.value)} /></div>
+        <div className={s.field}><label>Campaign</label>
+          <select className={s.input} value={f.campaign_id} onChange={e => set('campaign_id', e.target.value)}>
+            <option value="">Select campaign</option>
+            {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className={s.formRow}>
+        <div className={s.field}><label>Invoice Date</label><input className={s.input} type="date" value={f.date} onChange={e => set('date', e.target.value)} /></div>
+        <div className={s.field}><label>Due Date</label><input className={s.input} type="date" value={f.due_date} onChange={e => set('due_date', e.target.value)} /></div>
+      </div>
+      <label className={s.fieldLabel} style={{ marginTop: '.75rem', display: 'block' }}>Line Items</label>
+      {f.line_items.map((li, i) => (
+        <div key={i} className={s.lineItemRow}>
+          <input className={s.input} value={li.desc} onChange={e => setLine(i, 'desc', e.target.value)} placeholder="Description" style={{ flex: 2 }} />
+          <input className={s.input} type="number" value={li.qty} onChange={e => setLine(i, 'qty', e.target.value)} placeholder="Qty/Hrs" style={{ width: '80px' }} />
+          <input className={s.input} type="number" step="0.01" value={li.rate} onChange={e => setLine(i, 'rate', e.target.value)} placeholder="Rate" style={{ width: '90px' }} />
+          <span className={s.muted} style={{ minWidth: '70px', textAlign: 'right' }}>${((+li.qty || 0) * (+li.rate || 0)).toFixed(2)}</span>
+        </div>
+      ))}
+      <button type="button" className={s.miniBtnGhost} onClick={addLine} style={{ marginTop: '.35rem' }}>+ Add Line</button>
+      <div style={{ textAlign: 'right', fontSize: '1.1rem', fontWeight: 700, marginTop: '.75rem' }}>Total: ${total.toFixed(2)}</div>
+      <div className={s.field} style={{ marginTop: '.5rem' }}><label>Notes / Terms</label><textarea className={s.input} value={f.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Payment terms, additional notes..." /></div>
+      <button type="submit" className="btn btnPrimary">Save Invoice (Draft)</button>
+    </form>
+  )
+}
+
+/* ── Report Display Components ── */
+function RecapDisplay({ data }) {
+  return (
+    <div className={s.reportData}>
+      {data.market && <div><strong>Market:</strong> {data.market}</div>}
+      {data.date && <div><strong>Date:</strong> {data.date}</div>}
+      {data.impressions > 0 && <div><strong>Impressions:</strong> {data.impressions.toLocaleString()}</div>}
+      {data.samples > 0 && <div><strong>Samples:</strong> {data.samples.toLocaleString()}</div>}
+      {data.interactions > 0 && <div><strong>Interactions:</strong> {data.interactions.toLocaleString()}</div>}
+      {data.leads > 0 && <div><strong>Leads:</strong> {data.leads.toLocaleString()}</div>}
+      {data.photos > 0 && <div><strong>Photos:</strong> {data.photos}</div>}
+      {data.weather && <div><strong>Conditions:</strong> {data.weather}</div>}
+      {data.feedback && <div style={{ gridColumn: '1 / -1' }}><strong>Feedback:</strong> {data.feedback}</div>}
+    </div>
+  )
+}
+
+function TimesheetDisplay({ data }) {
+  return (
+    <div className={s.reportData}>
+      {data.date && <div><strong>Date:</strong> {data.date}</div>}
+      {data.start_time && <div><strong>Time:</strong> {data.start_time}{data.end_time ? `–${data.end_time}` : ''}</div>}
+      {data.hours > 0 && <div><strong>Hours:</strong> {data.hours}</div>}
+      {data.role && <div><strong>Role:</strong> {data.role}</div>}
+      {data.rate > 0 && <div><strong>Rate:</strong> ${data.rate}/hr</div>}
+      {data.total > 0 && <div><strong>Total:</strong> ${data.total.toFixed(2)}</div>}
+      {data.notes && <div style={{ gridColumn: '1 / -1' }}><strong>Notes:</strong> {data.notes}</div>}
+    </div>
+  )
+}
+
+function ProposalDisplay({ data }) {
+  return (
+    <div className={s.reportData}>
+      {data.client && <div><strong>Client:</strong> {data.client}</div>}
+      {data.campaign && <div><strong>Campaign:</strong> {data.campaign}</div>}
+      {data.market && <div><strong>Market:</strong> {data.market}</div>}
+      {data.dates && <div><strong>Dates:</strong> {data.dates}</div>}
+      {data.headcount && <div><strong>Headcount:</strong> {data.headcount}</div>}
+      {data.roles && <div><strong>Roles:</strong> {data.roles}</div>}
+      {data.rate && <div><strong>Rate:</strong> ${data.rate}/{data.rate_type || 'hr'}</div>}
+      {data.total_budget && <div><strong>Budget:</strong> {data.total_budget}</div>}
+      {data.scope && <div style={{ gridColumn: '1 / -1' }}><strong>Scope:</strong> {data.scope}</div>}
+      {data.requirements && <div style={{ gridColumn: '1 / -1' }}><strong>Requirements:</strong> {data.requirements}</div>}
+    </div>
+  )
+}
+
+function InvoiceDisplay({ data }) {
+  return (
+    <div>
+      <div className={s.reportData}>
+        {data.client && <div><strong>Client:</strong> {data.client}</div>}
+        {data.date && <div><strong>Invoice Date:</strong> {data.date}</div>}
+        {data.due_date && <div><strong>Due Date:</strong> {data.due_date}</div>}
+      </div>
+      {data.line_items?.length > 0 && (
+        <div className={s.tableWrap} style={{ marginTop: '.5rem' }}>
+          <table className={s.table}>
+            <thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+            <tbody>
+              {data.line_items.map((li, i) => (
+                <tr key={i}><td>{li.desc}</td><td>{li.qty}</td><td>${li.rate}</td><td>${li.amount?.toFixed(2) || '0.00'}</td></tr>
+              ))}
+              <tr><td colSpan={3} style={{ textAlign: 'right', fontWeight: 700 }}>Total</td><td style={{ fontWeight: 700 }}>${data.total?.toFixed(2) || '0.00'}</td></tr>
             </tbody>
           </table>
         </div>
       )}
+      {data.notes && <p className={s.muted} style={{ marginTop: '.5rem' }}>{data.notes}</p>}
     </div>
   )
 }
