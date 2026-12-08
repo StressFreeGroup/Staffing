@@ -94,6 +94,7 @@ textarea.input { resize: vertical; }
 
 /* ── Chip selector ── */
 .chipGroup { margin-bottom: 1.25rem; }
+.catLabel { display: block; font-size: .72rem; font-weight: 600; color: var(--purple, #6c3fa0); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
 .chipLabel {
   display: block;
   font-size: .78rem;

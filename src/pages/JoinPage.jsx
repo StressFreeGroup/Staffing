@@ -13,13 +13,6 @@ const SKILLS = [
   'Videographer', 'Setup / Teardown', 'Warehouse', 'Driver',
 ]
 
-const ROLES = [
-  'Brand Ambassador', 'Promotional Model', 'Bartender', 'Server',
-  'Event Coordinator', 'Field Manager', 'Street Team Member',
-  'Festival Crew', 'Trade Show Staff', 'Sampling Specialist',
-  'Emcee / Host', 'Production Crew', 'Other',
-]
-
 function ChipSelect({ options, selected, onChange, label }) {
   function toggle(opt) {
     onChange(selected.includes(opt) ? selected.filter(x => x !== opt) : [...selected, opt])
@@ -39,6 +32,8 @@ function ChipSelect({ options, selected, onChange, label }) {
 export default function JoinPage() {
   const [step, setStep] = useState(1)
   const [markets, setMarkets] = useState([])
+  const [positions, setPositions] = useState([])
+  const [industries, setIndustries] = useState([])
   const [submitted, setSubmitted] = useState(false)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
@@ -52,7 +47,8 @@ export default function JoinPage() {
     social_instagram: '', social_tiktok: '', social_linkedin: '',
     website: '',
     skills: [],
-    roles: [],
+    positionIds: [],
+    industryIds: [],
     experience: '',
     availability: '',
     travel: false,
@@ -62,8 +58,15 @@ export default function JoinPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR })
-      .then(r => r.json()).then(d => { if (Array.isArray(d)) setMarkets(d) }).catch(() => {})
+    Promise.all([
+      fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
+    ]).then(([mkts, pos, ind]) => {
+      if (Array.isArray(mkts)) setMarkets(mkts)
+      if (Array.isArray(pos)) setPositions(pos)
+      if (Array.isArray(ind)) setIndustries(ind)
+    }).catch(() => {})
   }, [])
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })); setErr('') }
@@ -98,7 +101,6 @@ export default function JoinPage() {
         weight: form.weight.trim() || null,
         bio: [
           form.bio.trim(),
-          form.roles.length ? `Preferred roles: ${form.roles.join(', ')}` : '',
           form.experience.trim() ? `Experience: ${form.experience.trim()}` : '',
           form.availability.trim() ? `Availability: ${form.availability.trim()}` : '',
           form.travel ? 'Willing to travel' : '',
@@ -119,13 +121,27 @@ export default function JoinPage() {
 
       const res = await fetch(`${SB_URL}/talent`, {
         method: 'POST',
-        headers: { ...HDR, Prefer: 'return=minimal' },
+        headers: { ...HDR, Prefer: 'return=representation' },
         body: JSON.stringify(payload),
       })
 
       if (!res.ok) {
         const txt = await res.text()
         throw new Error(txt)
+      }
+
+      const created = await res.json()
+      const talentId = Array.isArray(created) && created[0] ? created[0].id : null
+
+      // Write position and industry junction records
+      if (talentId) {
+        const posWrites = form.positionIds.map(pid =>
+          fetch(`${SB_URL}/talent_positions`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: talentId, position_id: pid }) }).catch(() => {})
+        )
+        const indWrites = form.industryIds.map(iid =>
+          fetch(`${SB_URL}/talent_industries`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: talentId, industry_id: iid }) }).catch(() => {})
+        )
+        await Promise.all([...posWrites, ...indWrites])
       }
 
       setSubmitted(true)
@@ -215,7 +231,41 @@ export default function JoinPage() {
               {step === 2 && (
                 <div className={s.stepContent}>
                   <ChipSelect label="Skills and experience (select all that apply)" options={SKILLS} selected={form.skills} onChange={v => set('skills', v)} />
-                  <ChipSelect label="Preferred roles" options={ROLES} selected={form.roles} onChange={v => set('roles', v)} />
+
+                  {/* DB-driven positions grouped by category */}
+                  {positions.length > 0 && (() => {
+                    const byCategory = {}
+                    positions.forEach(p => { if (!byCategory[p.category]) byCategory[p.category] = []; byCategory[p.category].push(p) })
+                    return (
+                      <div className={s.chipGroup}>
+                        <label className={s.chipLabel}>Positions / Roles you can fill</label>
+                        {Object.entries(byCategory).map(([cat, poses]) => (
+                          <div key={cat} style={{ marginBottom: '.5rem' }}>
+                            <span className={s.catLabel}>{cat}</span>
+                            <div className={s.chips}>
+                              {poses.map(p => (
+                                <button key={p.id} type="button" className={`${s.chip} ${form.positionIds.includes(p.id) ? s.chipOn : ''}`}
+                                  onClick={() => set('positionIds', form.positionIds.includes(p.id) ? form.positionIds.filter(x => x !== p.id) : [...form.positionIds, p.id])}>{p.name}</button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })()}
+
+                  {/* DB-driven industries */}
+                  {industries.length > 0 && (
+                    <div className={s.chipGroup}>
+                      <label className={s.chipLabel}>Industry experience (select all that apply)</label>
+                      <div className={s.chips}>
+                        {industries.map(i => (
+                          <button key={i.id} type="button" className={`${s.chip} ${form.industryIds.includes(i.id) ? s.chipOn : ''}`}
+                            onClick={() => set('industryIds', form.industryIds.includes(i.id) ? form.industryIds.filter(x => x !== i.id) : [...form.industryIds, i.id])}>{i.name}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className={s.field}>
                     <label>Languages spoken</label>
