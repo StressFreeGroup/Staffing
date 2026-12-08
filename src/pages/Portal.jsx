@@ -792,55 +792,120 @@ function TalentView({ session, onUpdate }) {
   const [tab, setTab] = useState('profile')
   const [market, setMarket] = useState(null)
   const [shifts, setShifts] = useState([])
-  const [editing, setEditing] = useState(false)
+  const [positions, setPositions] = useState([])
+  const [industries, setIndustries] = useState([])
+  const [myPositions, setMyPositions] = useState([])
+  const [myIndustries, setMyIndustries] = useState([])
   const [form, setForm] = useState({
     phone: t.phone || '', location: t.location || '',
     height: t.height || '', weight: t.weight || '',
-    bio: t.bio || '',
+    bio: t.bio || '', stats: t.stats || '',
     social_instagram: t.social_instagram || '', social_tiktok: t.social_tiktok || '',
-    social_linkedin: t.social_linkedin || '', website: t.website || '',
+    social_linkedin: t.social_linkedin || '', social_facebook: t.social_facebook || '',
+    website: t.website || '',
   })
+  const [editPositions, setEditPositions] = useState([])
+  const [editIndustries, setEditIndustries] = useState([])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
     async function load() {
-      if (t.market_id) {
-        const mktRes = await fetch(`${SB_URL}/markets?id=eq.${t.market_id}&select=*&limit=1`, { headers: HDR })
-        const mkts = await mktRes.json()
-        if (Array.isArray(mkts) && mkts.length > 0) setMarket(mkts[0])
-      }
-      const shiftRes = await fetch(`${SB_URL}/shifts?talent_id=eq.${t.id}&select=*,campaign:campaign_id(name)&order=date.desc`, { headers: HDR })
-      const sh = await shiftRes.json()
-      if (Array.isArray(sh)) setShifts(sh)
+      const [mktData, shiftData, posData, indData, myPosData, myIndData] = await Promise.all([
+        t.market_id ? fetch(`${SB_URL}/markets?id=eq.${t.market_id}&select=*&limit=1`, { headers: HDR }).then(r => r.json()) : [],
+        fetch(`${SB_URL}/shifts?talent_id=eq.${t.id}&select=*,campaign:campaign_id(name)&order=date.desc`, { headers: HDR }).then(r => r.json()),
+        fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+        fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
+        fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR }).then(r => r.json()),
+        fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&select=industry_id`, { headers: HDR }).then(r => r.json()),
+      ])
+      if (Array.isArray(mktData) && mktData.length > 0) setMarket(mktData[0])
+      if (Array.isArray(shiftData)) setShifts(shiftData)
+      if (Array.isArray(posData)) setPositions(posData)
+      if (Array.isArray(indData)) setIndustries(indData)
+      const pIds = Array.isArray(myPosData) ? myPosData.map(p => p.position_id) : []
+      const iIds = Array.isArray(myIndData) ? myIndData.map(i => i.industry_id) : []
+      setMyPositions(pIds)
+      setMyIndustries(iIds)
+      setEditPositions(pIds)
+      setEditIndustries(iIds)
     }
     load()
   }, [t.id, t.market_id])
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
 
+  function toggleEditPos(id) {
+    setEditPositions(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id])
+  }
+  function toggleEditInd(id) {
+    setEditIndustries(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
+  }
+
   async function handleSave(e) {
     e.preventDefault()
     setSaving(true)
+    // Save profile fields
     const res = await fetch(`${SB_URL}/talent?id=eq.${t.id}`, {
       method: 'PATCH', headers: { ...HDR, Prefer: 'return=representation' },
       body: JSON.stringify({
         phone: form.phone || null, location: form.location || null,
         height: form.height || null, weight: form.weight || null,
-        bio: form.bio || null,
+        bio: form.bio || null, stats: form.stats || null,
         social_instagram: form.social_instagram || null, social_tiktok: form.social_tiktok || null,
-        social_linkedin: form.social_linkedin || null, website: form.website || null,
+        social_linkedin: form.social_linkedin || null, social_facebook: form.social_facebook || null,
+        website: form.website || null,
       }),
     })
     const data = await res.json()
-    if (res.ok && Array.isArray(data) && data.length > 0) {
-      onUpdate(data[0])
-      setSaved(true); setTimeout(() => setSaved(false), 3000)
-      setEditing(false)
+    if (res.ok && Array.isArray(data) && data.length > 0) onUpdate(data[0])
+
+    // Sync positions: delete removed, add new
+    const posToRemove = myPositions.filter(p => !editPositions.includes(p))
+    const posToAdd = editPositions.filter(p => !myPositions.includes(p))
+    for (const pid of posToRemove) {
+      await fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&position_id=eq.${pid}`, { method: 'DELETE', headers: HDR })
     }
+    for (const pid of posToAdd) {
+      await fetch(`${SB_URL}/talent_positions`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: t.id, position_id: pid }) })
+    }
+    setMyPositions([...editPositions])
+
+    // Sync industries
+    const indToRemove = myIndustries.filter(i => !editIndustries.includes(i))
+    const indToAdd = editIndustries.filter(i => !myIndustries.includes(i))
+    for (const iid of indToRemove) {
+      await fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&industry_id=eq.${iid}`, { method: 'DELETE', headers: HDR })
+    }
+    for (const iid of indToAdd) {
+      await fetch(`${SB_URL}/talent_industries`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: t.id, industry_id: iid }) })
+    }
+    setMyIndustries([...editIndustries])
+
+    setSaved(true); setTimeout(() => setSaved(false), 3000)
     setSaving(false)
   }
+
+  const posMap = {}; positions.forEach(p => { posMap[p.id] = p })
+  const indMap = {}; industries.forEach(i => { indMap[i.id] = i })
+
+  // Group positions by category for display
+  const posByCategory = {}
+  positions.forEach(p => { if (!posByCategory[p.category]) posByCategory[p.category] = []; posByCategory[p.category].push(p) })
+
+  const completeness = (() => {
+    let filled = 0, total = 8
+    if (t.phone) filled++
+    if (t.location || t.market_id) filled++
+    if (t.bio) filled++
+    if (t.certifications?.length > 0) filled++
+    if (myPositions.length > 0) filled++
+    if (t.height) filled++
+    if (t.social_instagram || t.social_linkedin) filled++
+    if (t.languages?.length > 0) filled++
+    return Math.round((filled / total) * 100)
+  })()
 
   const tabs = [['profile', 'My Profile'], ['shifts', 'My Shifts'], ['edit', 'Edit Profile']]
 
@@ -853,50 +918,85 @@ function TalentView({ session, onUpdate }) {
       </div>
 
       {tab === 'profile' && (
-        <div className={s.profileGrid}>
-          <div className={s.profileCard}>
-            <div className={s.avatarBig}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
-            <h3>{t.first_name} {t.last_name || ''}</h3>
-            <p className={s.muted}>{t.email}</p>
-            {t.phone && <p className={s.muted}>{t.phone}</p>}
-            <div style={{ marginTop: '.5rem' }}>
-              <Badge status={t.status} />
-              {t.tier && <span className={s.tag} style={{ marginLeft: '.35rem' }}>{t.tier}</span>}
-            </div>
-          </div>
-
-          <div className={s.profileCard}>
-            <h4>Market</h4>
-            <p>{market ? `${market.name}, ${market.state}` : t.location || 'Not assigned'}</p>
-          </div>
-
-          <div className={s.profileCard}>
-            <h4>Skills</h4>
-            {t.certifications?.length > 0 ? (
-              <div className={s.tagRow}>{t.certifications.map(c => <span key={c} className={s.tag}>{c}</span>)}</div>
-            ) : <p className={s.muted}>No skills listed yet.</p>}
-          </div>
-
-          <div className={s.profileCard}>
-            <h4>Languages</h4>
-            <p>{t.languages?.length > 0 ? t.languages.join(', ') : 'Not specified'}</p>
-          </div>
-
-          {t.bio && (
-            <div className={`${s.profileCard} ${s.wide}`}>
-              <h4>About</h4>
-              <p style={{ whiteSpace: 'pre-line' }}>{t.bio}</p>
+        <div>
+          {/* Profile completion bar */}
+          {completeness < 100 && (
+            <div className={s.completionBar}>
+              <div className={s.completionTrack}><div className={s.completionFill} style={{ width: `${completeness}%` }} /></div>
+              <span className={s.muted}>Profile {completeness}% complete {'—'} <button className={s.link} onClick={() => setTab('edit')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit' }}>Complete your profile</button></span>
             </div>
           )}
 
-          <div className={s.profileCard}>
-            <h4>Social</h4>
-            <div className={s.socialList}>
-              {t.social_instagram && <span>IG: {t.social_instagram}</span>}
-              {t.social_tiktok && <span>TikTok: {t.social_tiktok}</span>}
-              {t.social_linkedin && <span>LinkedIn: {t.social_linkedin}</span>}
-              {t.website && <span>Web: {t.website}</span>}
-              {!t.social_instagram && !t.social_tiktok && !t.social_linkedin && !t.website && <p className={s.muted}>None added</p>}
+          <div className={s.profileGrid}>
+            <div className={s.profileCard}>
+              <div className={s.avatarBig}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
+              <h3>{t.first_name} {t.last_name || ''}</h3>
+              <p className={s.muted}>{t.email}</p>
+              {t.phone && <p className={s.muted}>{t.phone}</p>}
+              <div style={{ marginTop: '.5rem' }}>
+                <Badge status={t.status} />
+                {t.tier && <span className={s.tag} style={{ marginLeft: '.35rem' }}>{t.tier}</span>}
+              </div>
+              {t.height && <p style={{ fontSize: '.82rem', marginTop: '.5rem' }}>Height: {t.height}{t.weight ? ` / Weight: ${t.weight}` : ''}</p>}
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Market</h4>
+              <p>{market ? `${market.name}, ${market.state}` : t.location || 'Not assigned'}</p>
+              {t.location && market && <p className={s.muted} style={{ fontSize: '.82rem' }}>City: {t.location}</p>}
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Positions / Roles</h4>
+              {myPositions.length > 0 ? (
+                <div className={s.tagRow}>{myPositions.map(pid => posMap[pid] ? <span key={pid} className={s.tag}>{posMap[pid].name}</span> : null)}</div>
+              ) : <p className={s.muted}>No positions selected. Edit your profile to add roles you can fill.</p>}
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Skills / Certifications</h4>
+              {t.certifications?.length > 0 ? (
+                <div className={s.tagRow}>{t.certifications.map(c => <span key={c} className={s.tag}>{c}</span>)}</div>
+              ) : <p className={s.muted}>No skills listed yet.</p>}
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Industry Experience</h4>
+              {myIndustries.length > 0 ? (
+                <div className={s.tagRow}>{myIndustries.map(iid => indMap[iid] ? <span key={iid} className={s.tag}>{indMap[iid].name}</span> : null)}</div>
+              ) : <p className={s.muted}>No industries selected.</p>}
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Languages</h4>
+              <p>{t.languages?.length > 0 ? t.languages.join(', ') : 'Not specified'}</p>
+            </div>
+
+            {t.bio && (
+              <div className={`${s.profileCard} ${s.wide}`}>
+                <h4>About</h4>
+                <p style={{ whiteSpace: 'pre-line' }}>{t.bio}</p>
+              </div>
+            )}
+
+            <div className={s.profileCard}>
+              <h4>Social</h4>
+              <div className={s.socialList}>
+                {t.social_instagram && <span>Instagram: {t.social_instagram}</span>}
+                {t.social_tiktok && <span>TikTok: {t.social_tiktok}</span>}
+                {t.social_linkedin && <span>LinkedIn: {t.social_linkedin}</span>}
+                {t.social_facebook && <span>Facebook: {t.social_facebook}</span>}
+                {t.website && <span>Website: {t.website}</span>}
+                {!t.social_instagram && !t.social_tiktok && !t.social_linkedin && !t.social_facebook && !t.website && <p className={s.muted}>None added</p>}
+              </div>
+            </div>
+
+            <div className={s.profileCard}>
+              <h4>Account</h4>
+              <div className={s.detailRow}><span className={s.muted}>Status</span><Badge status={t.status} /></div>
+              <div className={s.detailRow}><span className={s.muted}>Tier</span><span>{t.tier || 'ambassador'}</span></div>
+              <div className={s.detailRow}><span className={s.muted}>Joined</span><span>{t.created_at ? new Date(t.created_at).toLocaleDateString() : '—'}</span></div>
+              {t.rating && <div className={s.detailRow}><span className={s.muted}>Rating</span><span>{t.rating}/5</span></div>}
             </div>
           </div>
         </div>
@@ -933,24 +1033,56 @@ function TalentView({ session, onUpdate }) {
         <form onSubmit={handleSave} className={s.editForm}>
           <h3>Edit Profile</h3>
           {saved && <div className={s.savedMsg}>Profile updated.</div>}
+
+          <h4 className={s.editSection}>Contact</h4>
           <div className={s.formRow}>
-            <div className={s.field}><label>Phone</label><input className={s.input} value={form.phone} onChange={e => set('phone', e.target.value)} /></div>
-            <div className={s.field}><label>City / State</label><input className={s.input} value={form.location} onChange={e => set('location', e.target.value)} /></div>
+            <div className={s.field}><label>Phone</label><input className={s.input} value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="(555) 555-5555" /></div>
+            <div className={s.field}><label>City / State</label><input className={s.input} value={form.location} onChange={e => set('location', e.target.value)} placeholder="San Diego, CA" /></div>
           </div>
+
+          <h4 className={s.editSection}>Physical</h4>
           <div className={s.formRow}>
-            <div className={s.field}><label>Height</label><input className={s.input} value={form.height} onChange={e => set('height', e.target.value)} /></div>
-            <div className={s.field}><label>Weight</label><input className={s.input} value={form.weight} onChange={e => set('weight', e.target.value)} /></div>
+            <div className={s.field}><label>Height</label><input className={s.input} value={form.height} onChange={e => set('height', e.target.value)} placeholder={`5'10"`} /></div>
+            <div className={s.field}><label>Weight</label><input className={s.input} value={form.weight} onChange={e => set('weight', e.target.value)} placeholder="165 lbs" /></div>
           </div>
-          <div className={s.field}><label>About / Experience</label><textarea className={s.input} value={form.bio} onChange={e => set('bio', e.target.value)} rows={3} /></div>
+          <div className={s.field}><label>Additional Stats (measurements, shoe size, etc.)</label><input className={s.input} value={form.stats} onChange={e => set('stats', e.target.value)} placeholder="e.g. 32-26-34, shoe size 9" /></div>
+
+          <h4 className={s.editSection}>Positions / Roles You Can Fill</h4>
+          <p className={s.muted} style={{ marginBottom: '.5rem' }}>Select all that apply.</p>
+          {Object.entries(posByCategory).map(([cat, poses]) => (
+            <div key={cat} style={{ marginBottom: '.75rem' }}>
+              <label className={s.fieldLabel}>{cat}</label>
+              <div className={s.chipGrid}>
+                {poses.map(p => (
+                  <button key={p.id} type="button" className={`${s.chip} ${editPositions.includes(p.id) ? s.chipActive : ''}`} onClick={() => toggleEditPos(p.id)}>{p.name}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <h4 className={s.editSection}>Industry Experience</h4>
+          <p className={s.muted} style={{ marginBottom: '.5rem' }}>Select industries you have worked in.</p>
+          <div className={s.chipGrid}>
+            {industries.map(i => (
+              <button key={i.id} type="button" className={`${s.chip} ${editIndustries.includes(i.id) ? s.chipActive : ''}`} onClick={() => toggleEditInd(i.id)}>{i.name}</button>
+            ))}
+          </div>
+
+          <h4 className={s.editSection}>About You</h4>
+          <div className={s.field}><label>Bio / Experience Summary</label><textarea className={s.input} value={form.bio} onChange={e => set('bio', e.target.value)} rows={4} placeholder="Tell us about your event experience, strengths, and what makes you a great fit..." /></div>
+
+          <h4 className={s.editSection}>Social / Online Presence</h4>
           <div className={s.formRow}>
-            <div className={s.field}><label>Instagram</label><input className={s.input} value={form.social_instagram} onChange={e => set('social_instagram', e.target.value)} /></div>
-            <div className={s.field}><label>TikTok</label><input className={s.input} value={form.social_tiktok} onChange={e => set('social_tiktok', e.target.value)} /></div>
+            <div className={s.field}><label>Instagram</label><input className={s.input} value={form.social_instagram} onChange={e => set('social_instagram', e.target.value)} placeholder="@handle" /></div>
+            <div className={s.field}><label>TikTok</label><input className={s.input} value={form.social_tiktok} onChange={e => set('social_tiktok', e.target.value)} placeholder="@handle" /></div>
           </div>
           <div className={s.formRow}>
             <div className={s.field}><label>LinkedIn</label><input className={s.input} value={form.social_linkedin} onChange={e => set('social_linkedin', e.target.value)} /></div>
-            <div className={s.field}><label>Website</label><input className={s.input} value={form.website} onChange={e => set('website', e.target.value)} /></div>
+            <div className={s.field}><label>Facebook</label><input className={s.input} value={form.social_facebook} onChange={e => set('social_facebook', e.target.value)} /></div>
           </div>
-          <button type="submit" className="btn btnPrimary" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+          <div className={s.field}><label>Website / Portfolio</label><input className={s.input} value={form.website} onChange={e => set('website', e.target.value)} placeholder="https://" /></div>
+
+          <button type="submit" className="btn btnPrimary" disabled={saving} style={{ marginTop: '1rem' }}>{saving ? 'Saving...' : 'Save Profile'}</button>
         </form>
       )}
     </div>
