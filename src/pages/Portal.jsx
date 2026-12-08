@@ -1359,16 +1359,32 @@ function ClientView({ session }) {
   const [tab, setTab] = useState('overview')
   const [campaigns, setCampaigns] = useState([])
   const [requests, setRequests] = useState([])
+  const [reports, setReports] = useState([])
+  const [shortlist, setShortlist] = useState([])
+  const [shifts, setShifts] = useState([])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    fetch(`${SB_URL}/campaigns?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR })
-      .then(r => r.json()).then(d => { if (Array.isArray(d)) setCampaigns(d) }).catch(() => {})
-    fetch(`${SB_URL}/staffing_requests?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR })
-      .then(r => r.json()).then(d => { if (Array.isArray(d)) setRequests(d) }).catch(() => {})
+    Promise.all([
+      fetch(`${SB_URL}/campaigns?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/staffing_requests?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/reports?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/shortlists?client_id=eq.${c.id}&select=*,talent:talent_id(first_name,last_name,email,location,certifications,tier)&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/shifts?client_id=eq.${c.id}&select=*,talent:talent_id(first_name,last_name),campaign:campaign_id(name)&order=date.desc`, { headers: HDR }).then(r => r.json()),
+    ]).then(([campData, reqData, repData, slData, shData]) => {
+      if (Array.isArray(campData)) setCampaigns(campData)
+      if (Array.isArray(reqData)) setRequests(reqData)
+      if (Array.isArray(repData)) setReports(repData)
+      if (Array.isArray(slData)) setShortlist(slData)
+      if (Array.isArray(shData)) setShifts(shData)
+    }).catch(() => {})
   }, [c.id])
 
-  const tabs = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['requests', 'Requests'], ['talent', 'Talent Search'], ['reports', 'Reports']]
+  const activeCampaigns = campaigns.filter(c => c.status === 'active')
+  const pendingRequests = requests.filter(r => r.status === 'new' || r.status === 'reviewed')
+  const upcomingShifts = shifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
+
+  const tabs = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['shifts', 'Shifts'], ['requests', 'Requests'], ['talent', 'Talent Search'], ['shortlist', 'Shortlist'], ['reports', 'Reports']]
 
   return (
     <div>
@@ -1381,27 +1397,79 @@ function ClientView({ session }) {
       {tab === 'overview' && (
         <div>
           <div className={s.statGrid}>
-            <div className={s.stat}><strong>{campaigns.length}</strong><span>Campaigns</span></div>
-            <div className={s.stat}><strong>{requests.length}</strong><span>Staffing Requests</span></div>
-            <div className={s.stat}><strong>{campaigns.filter(c => c.status === 'active').length}</strong><span>Active</span></div>
+            <div className={s.stat}><strong>{activeCampaigns.length}</strong><span>Active Campaigns</span></div>
+            <div className={s.stat}><strong>{upcomingShifts.length}</strong><span>Upcoming Shifts</span></div>
+            <div className={`${s.stat} ${pendingRequests.length > 0 ? s.statAlert : ''}`}><strong>{pendingRequests.length}</strong><span>Pending Requests</span></div>
+            <div className={s.stat}><strong>{shortlist.length}</strong><span>Shortlisted Talent</span></div>
+            <div className={s.stat}><strong>{reports.length}</strong><span>Reports</span></div>
           </div>
+
           <div className={s.panel} style={{ marginTop: '1.5rem' }}>
             <h3>Welcome, {session.name}</h3>
-            <p className={s.muted}>View your campaigns, submit staffing requests, browse talent, and access reporting from your dashboard.</p>
+            <p className={s.muted}>Manage your campaigns, review talent, track shifts, and access reporting from your dashboard.</p>
+            <div className={s.quickActions}>
+              <button className={s.miniBtn} onClick={() => setTab('requests')}>Submit Staffing Request</button>
+              <button className={s.miniBtn} onClick={() => setTab('talent')}>Browse Talent</button>
+              <button className={s.miniBtn} onClick={() => setTab('reports')}>View Reports</button>
+            </div>
           </div>
+
+          {/* Recent activity */}
+          {upcomingShifts.length > 0 && (
+            <div className={s.panel} style={{ marginTop: '1rem' }}>
+              <h4>Upcoming Shifts</h4>
+              {upcomingShifts.slice(0, 5).map(sh => (
+                <div key={sh.id} className={s.detailRow}>
+                  <span><strong>{sh.date}</strong> {'—'} {sh.role || 'Staff'} {sh.talent ? `(${sh.talent.first_name} ${sh.talent.last_name || ''})` : '(unassigned)'}</span>
+                  <Badge status={sh.status} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {tab === 'campaigns' && (
         <div>
           <h3>Your Campaigns ({campaigns.length})</h3>
-          {campaigns.length === 0 ? <p className={s.muted}>No campaigns yet. Contact us to get started with your first campaign.</p> : (
+          {campaigns.length === 0 ? <p className={s.muted}>No campaigns yet. Submit a staffing request to get started.</p> : (
             <div className={s.tableWrap}>
               <table className={s.table}>
-                <thead><tr><th>Name</th><th>Brand</th><th>Type</th><th>Status</th></tr></thead>
+                <thead><tr><th>Name</th><th>Brand</th><th>Type</th><th>Dates</th><th>Status</th></tr></thead>
                 <tbody>
                   {campaigns.map(c => (
-                    <tr key={c.id}><td><strong>{c.name}</strong></td><td>{c.brand || '—'}</td><td>{c.type || '—'}</td><td><Badge status={c.status} /></td></tr>
+                    <tr key={c.id}>
+                      <td><strong>{c.name}</strong></td>
+                      <td>{c.brand || '—'}</td>
+                      <td>{c.type || '—'}</td>
+                      <td className={s.muted}>{c.start_date && c.end_date ? `${c.start_date} – ${c.end_date}` : c.start_date || '—'}</td>
+                      <td><Badge status={c.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'shifts' && (
+        <div>
+          <h3>Shifts ({shifts.length})</h3>
+          {shifts.length === 0 ? <p className={s.muted}>No shifts scheduled yet. Shifts appear here once campaigns are active and staff are assigned.</p> : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Talent</th><th>Time</th><th>Status</th></tr></thead>
+                <tbody>
+                  {shifts.map(sh => (
+                    <tr key={sh.id}>
+                      <td>{sh.date || '—'}</td>
+                      <td>{sh.campaign?.name || '—'}</td>
+                      <td>{sh.role || '—'}</td>
+                      <td>{sh.talent ? `${sh.talent.first_name} ${sh.talent.last_name || ''}` : <em className={s.muted}>Unassigned</em>}</td>
+                      <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
+                      <td><Badge status={sh.status} /></td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -1426,7 +1494,10 @@ function ClientView({ session }) {
                     {r.headcount && <span>{r.headcount} staff</span>}
                     {r.dates && <span>{r.dates}</span>}
                     {r.budget && <span>Budget: {r.budget}</span>}
+                    {r.roles?.length > 0 && <span>Roles: {r.roles.join(', ')}</span>}
                   </div>
+                  {r.details && <p className={s.muted} style={{ fontSize: '.82rem', marginTop: '.25rem' }}>{r.details}</p>}
+                  <p className={s.muted} style={{ fontSize: '.72rem', marginTop: '.25rem' }}>Submitted {r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
                 </div>
               ))}
             </div>
@@ -1434,12 +1505,56 @@ function ClientView({ session }) {
         </div>
       )}
 
-      {tab === 'talent' && <PublicTalentBrowse />}
+      {tab === 'talent' && <PublicTalentBrowse clientId={c.id} onShortlist={(tid) => {
+        fetch(`${SB_URL}/shortlists`, { method: 'POST', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify({ client_id: c.id, talent_id: tid, status: 'shortlisted' }) })
+          .then(r => r.json()).then(d => { if (Array.isArray(d)) setShortlist(prev => [d[0], ...prev]) }).catch(() => {})
+      }} shortlistIds={shortlist.map(sl => sl.talent_id)} />}
+
+      {tab === 'shortlist' && (
+        <div>
+          <h3>Shortlisted Talent ({shortlist.length})</h3>
+          {shortlist.length === 0 ? <p className={s.muted}>No talent shortlisted yet. Browse the Talent Search tab to find and shortlist talent for your campaigns.</p> : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th>Name</th><th>Location</th><th>Tier</th><th>Skills</th><th>Status</th></tr></thead>
+                <tbody>
+                  {shortlist.map(sl => (
+                    <tr key={sl.id}>
+                      <td><strong>{sl.talent?.first_name} {sl.talent?.last_name || ''}</strong><br /><span className={s.muted} style={{ fontSize: '.75rem' }}>{sl.talent?.email}</span></td>
+                      <td>{sl.talent?.location || '—'}</td>
+                      <td>{sl.talent?.tier || '—'}</td>
+                      <td>{sl.talent?.certifications?.slice(0, 3).join(', ') || '—'}</td>
+                      <td><Badge status={sl.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === 'reports' && (
         <div>
-          <h3>Reports</h3>
-          <p className={s.muted}>Campaign reports and recaps will appear here as your campaigns generate data.</p>
+          <h3>Reports ({reports.length})</h3>
+          {reports.length === 0 ? <p className={s.muted}>No reports yet. Campaign recaps, timesheets, and invoices will appear here as your campaigns generate data.</p> : (
+            <div>
+              {reports.map(r => (
+                <div key={r.id} className={s.reportCard}>
+                  <div className={s.requestHeader}>
+                    <div>
+                      <strong>{r.title || 'Report'}</strong>
+                      <span className={s.muted} style={{ marginLeft: '.5rem' }}>{r.report_type}</span>
+                    </div>
+                    <Badge status={r.status} />
+                  </div>
+                  <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
+                  {r.content && r.report_type === 'recap' && <RecapDisplay data={r.content} />}
+                  {r.content && r.report_type === 'invoice' && <InvoiceDisplay data={r.content} />}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -1493,7 +1608,7 @@ function ClientRequestForm({ clientId, onCreated }) {
 }
 
 /* ─────────────────── GUEST / PUBLIC TALENT BROWSE ─────────────────── */
-function PublicTalentBrowse() {
+function PublicTalentBrowse({ clientId, onShortlist, shortlistIds = [] } = {}) {
   const [talent, setTalent] = useState([])
   const [markets, setMarkets] = useState([])
   const [filters, setFilters] = useState({ market_id: '', search: '' })
@@ -1540,6 +1655,14 @@ function PublicTalentBrowse() {
                 <div className={s.tagRow}>{t.certifications.slice(0, 4).map(c => <span key={c} className={s.tag}>{c}</span>)}{t.certifications.length > 4 && <span className={s.muted}>+{t.certifications.length - 4}</span>}</div>
               )}
               {t.tier && <span className={s.tag} style={{ marginTop: '.35rem' }}>{t.tier}</span>}
+              {clientId && onShortlist && (
+                <div style={{ marginTop: '.5rem' }}>
+                  {shortlistIds.includes(t.id)
+                    ? <span className={s.muted} style={{ fontSize: '.75rem' }}>Shortlisted</span>
+                    : <button className={s.miniBtn} onClick={() => onShortlist(t.id)}>Shortlist</button>
+                  }
+                </div>
+              )}
             </div>
           ))}
         </div>
