@@ -1051,6 +1051,217 @@ function InvoiceDisplay({ data }) {
 }
 
 /* ─────────────────── TALENT DASHBOARD ─────────────────── */
+/* ── Talent Recaps Tab ── */
+function TalentRecapsTab() {
+  const [recaps, setRecaps] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    fetch(`${SB_URL}/reports?report_type=eq.recap&select=*&order=created_at.desc&limit=50`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setRecaps(d) })
+      .catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <p className={s.muted}>Loading recaps...</p>
+
+  return (
+    <div>
+      <h3>My Submitted Recaps ({recaps.length})</h3>
+      {recaps.length === 0 ? <p className={s.muted}>No recaps submitted yet. After completing a shift, use the "Submit Recap" button on your past shifts to log your numbers and feedback.</p> : (
+        <div>
+          {recaps.map(r => (
+            <div key={r.id} className={s.reportCard}>
+              <div className={s.requestHeader}>
+                <strong>{r.title || 'Event Recap'}</strong>
+                <Badge status={r.status} />
+              </div>
+              <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
+              {r.content && (
+                <div className={s.reportData} style={{ marginTop: '.5rem' }}>
+                  {r.content.date && <div><strong>Date:</strong> {r.content.date}</div>}
+                  {r.content.role && <div><strong>Role:</strong> {r.content.role}</div>}
+                  {r.content.impressions > 0 && <div><strong>Impressions:</strong> {r.content.impressions.toLocaleString()}</div>}
+                  {r.content.samples > 0 && <div><strong>Samples:</strong> {r.content.samples.toLocaleString()}</div>}
+                  {r.content.interactions > 0 && <div><strong>Interactions:</strong> {r.content.interactions.toLocaleString()}</div>}
+                  {r.content.leads > 0 && <div><strong>Leads:</strong> {r.content.leads.toLocaleString()}</div>}
+                  {r.content.weather && <div><strong>Conditions:</strong> {r.content.weather}</div>}
+                  {r.content.feedback && <div style={{ gridColumn: '1 / -1' }}><strong>Feedback:</strong> {r.content.feedback}</div>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Talent Shifts Tab (assigned + open shifts + recap submission) ── */
+function TalentShiftsTab({ talentId, marketId, myShifts }) {
+  const [openShifts, setOpenShifts] = useState([])
+  const [recapShift, setRecapShift] = useState(null)
+  const [recapForm, setRecapForm] = useState({ impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+  const [recapSaved, setRecapSaved] = useState(false)
+  const [requesting, setRequesting] = useState(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !marketId) return
+    // Fetch open (unassigned) shifts in this talent's market
+    fetch(`${SB_URL}/shifts?talent_id=is.null&market_id=eq.${marketId}&status=eq.scheduled&select=*,campaign:campaign_id(name)&order=date.asc&limit=20`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setOpenShifts(d) }).catch(() => {})
+  }, [marketId])
+
+  async function requestShift(shiftId) {
+    setRequesting(shiftId)
+    // For now, assign the talent directly (in production this would be a request that admin approves)
+    await fetch(`${SB_URL}/shifts?id=eq.${shiftId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ talent_id: talentId }) })
+    setOpenShifts(prev => prev.filter(s => s.id !== shiftId))
+    setRequesting(null)
+  }
+
+  async function submitRecap(e) {
+    e.preventDefault()
+    if (!recapShift) return
+    await fetch(`${SB_URL}/reports`, {
+      method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        report_type: 'recap',
+        title: `Recap: ${recapShift.role || 'Shift'} ${recapShift.date}`,
+        status: 'submitted',
+        content: {
+          shift_id: recapShift.id,
+          date: recapShift.date,
+          role: recapShift.role,
+          impressions: +recapForm.impressions || 0,
+          samples: +recapForm.samples || 0,
+          interactions: +recapForm.interactions || 0,
+          leads: +recapForm.leads || 0,
+          feedback: recapForm.feedback,
+          weather: recapForm.weather,
+        },
+      }),
+    })
+    setRecapSaved(true)
+    setTimeout(() => { setRecapSaved(false); setRecapShift(null) }, 2500)
+    setRecapForm({ impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+  }
+
+  const upcoming = myShifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
+  const completed = myShifts.filter(sh => sh.status === 'completed')
+  const past = myShifts.filter(sh => sh.status !== 'scheduled' && sh.status !== 'checked_in')
+
+  return (
+    <div>
+      {/* My Assigned Shifts */}
+      <h3>My Shifts ({myShifts.length})</h3>
+
+      {upcoming.length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h4 style={{ fontSize: '.88rem', color: 'var(--purple, #6c3fa0)', marginBottom: '.5rem' }}>Upcoming</h4>
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Time</th><th>Rate</th><th>Status</th></tr></thead>
+              <tbody>
+                {upcoming.map(sh => (
+                  <tr key={sh.id}>
+                    <td><strong>{sh.date ? new Date(sh.date + 'T12:00:00').toLocaleDateString() : 'TBD'}</strong></td>
+                    <td>{sh.campaign?.name || '—'}</td>
+                    <td>{sh.role || '—'}</td>
+                    <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
+                    <td>{sh.pay_rate ? `$${sh.pay_rate}/hr` : '—'}</td>
+                    <td><Badge status={sh.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {past.length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h4 style={{ fontSize: '.88rem', color: 'var(--muted, #888)', marginBottom: '.5rem' }}>Past Shifts</h4>
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Time</th><th>Rate</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                {past.map(sh => (
+                  <tr key={sh.id}>
+                    <td>{sh.date ? new Date(sh.date + 'T12:00:00').toLocaleDateString() : 'TBD'}</td>
+                    <td>{sh.campaign?.name || '—'}</td>
+                    <td>{sh.role || '—'}</td>
+                    <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
+                    <td>{sh.pay_rate ? `$${sh.pay_rate}/hr` : '—'}</td>
+                    <td><Badge status={sh.status} /></td>
+                    <td>{sh.status === 'completed' && <button className={s.miniBtn} onClick={() => setRecapShift(sh)}>Submit Recap</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {myShifts.length === 0 && <p className={s.muted}>No shifts assigned yet.</p>}
+
+      {/* Open Shifts in Market */}
+      {marketId && (
+        <div style={{ marginTop: '2rem' }}>
+          <h3>Open Shifts in Your Market ({openShifts.length})</h3>
+          {openShifts.length === 0 ? (
+            <p className={s.muted}>No open shifts in your market right now. Check back when new campaigns launch.</p>
+          ) : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Time</th><th>Rate</th><th></th></tr></thead>
+                <tbody>
+                  {openShifts.map(sh => (
+                    <tr key={sh.id}>
+                      <td><strong>{sh.date ? new Date(sh.date + 'T12:00:00').toLocaleDateString() : 'TBD'}</strong></td>
+                      <td>{sh.campaign?.name || '—'}</td>
+                      <td>{sh.role || '—'}</td>
+                      <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
+                      <td>{sh.pay_rate ? `$${sh.pay_rate}/hr` : '—'}</td>
+                      <td><button className={s.miniBtn} disabled={requesting === sh.id} onClick={() => requestShift(sh.id)}>{requesting === sh.id ? 'Requesting...' : 'Request Shift'}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!marketId && <p className={s.muted} style={{ marginTop: '1.5rem' }}>Set your market in Edit Profile to see open shifts in your area.</p>}
+
+      {/* Recap submission modal */}
+      {recapShift && (
+        <div className={s.createForm} style={{ marginTop: '1.5rem' }}>
+          <h4>Submit Recap for {recapShift.role || 'Shift'} on {recapShift.date}</h4>
+          {recapSaved && <div className={s.savedMsg}>Recap submitted. Thank you.</div>}
+          <form onSubmit={submitRecap}>
+            <div className={s.formRow}>
+              <div className={s.field}><label>Impressions</label><input className={s.input} type="number" value={recapForm.impressions} onChange={e => setRecapForm(f => ({ ...f, impressions: e.target.value }))} /></div>
+              <div className={s.field}><label>Samples Distributed</label><input className={s.input} type="number" value={recapForm.samples} onChange={e => setRecapForm(f => ({ ...f, samples: e.target.value }))} /></div>
+            </div>
+            <div className={s.formRow}>
+              <div className={s.field}><label>Interactions</label><input className={s.input} type="number" value={recapForm.interactions} onChange={e => setRecapForm(f => ({ ...f, interactions: e.target.value }))} /></div>
+              <div className={s.field}><label>Leads Captured</label><input className={s.input} type="number" value={recapForm.leads} onChange={e => setRecapForm(f => ({ ...f, leads: e.target.value }))} /></div>
+            </div>
+            <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={recapForm.weather} onChange={e => setRecapForm(f => ({ ...f, weather: e.target.value }))} placeholder="Sunny, 75F, high traffic" /></div>
+            <div className={s.field}><label>Consumer Feedback / Notes</label><textarea className={s.input} value={recapForm.feedback} onChange={e => setRecapForm(f => ({ ...f, feedback: e.target.value }))} rows={3} placeholder="What did consumers say? Reactions, notable moments." /></div>
+            <div className={s.actionBtns}>
+              <button type="submit" className="btn btnPrimary">Submit Recap</button>
+              <button type="button" className={s.miniBtnGhost} onClick={() => setRecapShift(null)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function TalentView({ session, onUpdate }) {
   const t = session.profile
   const [tab, setTab] = useState('profile')
@@ -1171,7 +1382,7 @@ function TalentView({ session, onUpdate }) {
     return Math.round((filled / total) * 100)
   })()
 
-  const tabs = [['profile', 'My Profile'], ['shifts', 'My Shifts'], ['edit', 'Edit Profile']]
+  const tabs = [['profile', 'My Profile'], ['shifts', 'My Shifts'], ['recaps', 'My Recaps'], ['edit', 'Edit Profile']]
 
   return (
     <div>
@@ -1266,32 +1477,9 @@ function TalentView({ session, onUpdate }) {
         </div>
       )}
 
-      {tab === 'shifts' && (
-        <div>
-          <h3>My Shifts</h3>
-          {shifts.length === 0 ? (
-            <p className={s.muted}>No shifts assigned yet. When a campaign opens in your market, available shifts will appear here.</p>
-          ) : (
-            <div className={s.tableWrap}>
-              <table className={s.table}>
-                <thead><tr><th>Date</th><th>Campaign</th><th>Role</th><th>Time</th><th>Rate</th><th>Status</th></tr></thead>
-                <tbody>
-                  {shifts.map(sh => (
-                    <tr key={sh.id}>
-                      <td>{sh.date ? new Date(sh.date + 'T12:00:00').toLocaleDateString() : 'TBD'}</td>
-                      <td>{sh.campaign?.name || '—'}</td>
-                      <td>{sh.role || '—'}</td>
-                      <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
-                      <td>{sh.pay_rate ? `$${sh.pay_rate}/hr` : '—'}</td>
-                      <td><Badge status={sh.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+      {tab === 'shifts' && <TalentShiftsTab talentId={t.id} marketId={t.market_id} myShifts={shifts} />}
+
+      {tab === 'recaps' && <TalentRecapsTab />}
 
       {tab === 'edit' && (
         <form onSubmit={handleSave} className={s.editForm}>
