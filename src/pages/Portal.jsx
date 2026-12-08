@@ -291,8 +291,30 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
     website: t.website || '',
     admin_notes: t.admin_notes || '', notes: t.notes || '',
   })
+  const [positions, setPositions] = useState([])
+  const [industries, setIndustries] = useState([])
+  const [myPosIds, setMyPosIds] = useState([])
+  const [myIndIds, setMyIndIds] = useState([])
+  const [origPosIds, setOrigPosIds] = useState([])
+  const [origIndIds, setOrigIndIds] = useState([])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&select=industry_id`, { headers: HDR }).then(r => r.json()),
+    ]).then(([posData, indData, myPosData, myIndData]) => {
+      if (Array.isArray(posData)) setPositions(posData)
+      if (Array.isArray(indData)) setIndustries(indData)
+      const pIds = Array.isArray(myPosData) ? myPosData.map(p => p.position_id) : []
+      const iIds = Array.isArray(myIndData) ? myIndData.map(i => i.industry_id) : []
+      setMyPosIds(pIds); setOrigPosIds(pIds)
+      setMyIndIds(iIds); setOrigIndIds(iIds)
+    }).catch(() => {})
+  }, [t.id])
 
   function set(k, v) { setForm(f => ({ ...f, [k]: v })) }
 
@@ -313,10 +335,28 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
       admin_notes: form.admin_notes || null, notes: form.notes || null,
     }
     await onSave(t.id, patch)
+
+    // Sync positions
+    const posToRemove = origPosIds.filter(p => !myPosIds.includes(p))
+    const posToAdd = myPosIds.filter(p => !origPosIds.includes(p))
+    for (const pid of posToRemove) await fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&position_id=eq.${pid}`, { method: 'DELETE', headers: HDR })
+    for (const pid of posToAdd) await fetch(`${SB_URL}/talent_positions`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: t.id, position_id: pid }) })
+    setOrigPosIds([...myPosIds])
+
+    // Sync industries
+    const indToRemove = origIndIds.filter(i => !myIndIds.includes(i))
+    const indToAdd = myIndIds.filter(i => !origIndIds.includes(i))
+    for (const iid of indToRemove) await fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&industry_id=eq.${iid}`, { method: 'DELETE', headers: HDR })
+    for (const iid of indToAdd) await fetch(`${SB_URL}/talent_industries`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ talent_id: t.id, industry_id: iid }) })
+    setOrigIndIds([...myIndIds])
+
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
     setSaving(false)
   }
+
+  const posByCategory = {}
+  positions.forEach(p => { if (!posByCategory[p.category]) posByCategory[p.category] = []; posByCategory[p.category].push(p) })
 
   return (
     <div className={s.detailPanel}>
@@ -353,7 +393,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
         <div className={s.field}><label>Tier</label>
           <select className={s.input} value={form.tier} onChange={e => set('tier', e.target.value)}>
             <option value="">--</option>
-            {['ambassador', 'lead', 'manager', 'specialist'].map(t => <option key={t}>{t}</option>)}
+            {['ambassador', 'lead', 'manager', 'specialist'].map(ti => <option key={ti}>{ti}</option>)}
           </select>
         </div>
         <div className={s.field}><label>Rating (1-5)</label><input className={s.input} type="number" step="0.1" min="1" max="5" value={form.rating} onChange={e => set('rating', e.target.value)} /></div>
@@ -367,8 +407,40 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
         <div className={s.field}><label>Facebook</label><input className={s.input} value={form.social_facebook} onChange={e => set('social_facebook', e.target.value)} /></div>
         <div className={s.field}><label>Website</label><input className={s.input} value={form.website} onChange={e => set('website', e.target.value)} /></div>
       </div>
+
+      {/* Positions (chip selectors by category) */}
+      {positions.length > 0 && (
+        <div style={{ marginTop: '1rem' }}>
+          <label className={s.fieldLabel}>Positions / Roles</label>
+          {Object.entries(posByCategory).map(([cat, poses]) => (
+            <div key={cat} style={{ marginBottom: '.5rem' }}>
+              <span style={{ fontSize: '.7rem', fontWeight: 600, color: 'var(--purple, #6c3fa0)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{cat}</span>
+              <div className={s.chipGrid} style={{ marginTop: '.15rem' }}>
+                {poses.map(p => (
+                  <button key={p.id} type="button" className={`${s.chip} ${myPosIds.includes(p.id) ? s.chipActive : ''}`}
+                    onClick={() => setMyPosIds(prev => prev.includes(p.id) ? prev.filter(x => x !== p.id) : [...prev, p.id])}>{p.name}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Industries */}
+      {industries.length > 0 && (
+        <div style={{ marginTop: '.75rem' }}>
+          <label className={s.fieldLabel}>Industry Experience</label>
+          <div className={s.chipGrid}>
+            {industries.map(i => (
+              <button key={i.id} type="button" className={`${s.chip} ${myIndIds.includes(i.id) ? s.chipActive : ''}`}
+                onClick={() => setMyIndIds(prev => prev.includes(i.id) ? prev.filter(x => x !== i.id) : [...prev, i.id])}>{i.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {t.certifications?.length > 0 && (
-        <div style={{ marginTop: '.75rem' }}><label className={s.fieldLabel}>Skills</label>
+        <div style={{ marginTop: '.75rem' }}><label className={s.fieldLabel}>Skills / Certifications</label>
           <div className={s.tagRow}>{t.certifications.map(c => <span key={c} className={s.tag}>{c}</span>)}</div>
         </div>
       )}
