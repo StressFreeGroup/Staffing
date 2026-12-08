@@ -4,9 +4,8 @@ import s from './Navbar.module.css'
 const links = [['About', 'about'], ['Services', 'services'], ['Case Studies', 'work']]
 
 const portalLinks = [
-  { label: 'Talent Portal', href: '/talent', color: '#6c3fa0' },
-  { label: 'Client Portal', href: '/client', color: '#2d8a4e' },
-  { label: 'Reporting Portal', href: '/reports', color: '#3a7bd5' },
+  { label: 'Portal Login', href: '/portal', color: '#6c3fa0' },
+  { label: 'Join as Talent', href: '/join', color: '#2d8a4e' },
 ]
 
 export default function Navbar({ home = true }) {

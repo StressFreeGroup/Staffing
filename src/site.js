@@ -14,11 +14,12 @@ export function resolve(path) {
   if (m) { const w = allWork.find((x) => x.id === m[1] && x.images && x.images.length > 0); if (w) return { type: 'work', work: w } }
   m = p.match(/^\/portals\/([\w-]+)$/)
   if (m) { const pt = portals.find((x) => x.slug === m[1]); if (pt) return { type: 'portal', portal: pt } }
-  if (p === '/client') return { type: 'client' }
-  if (p === '/reports') return { type: 'reports' }
+  if (p === '/portal') return { type: 'portal-unified' }
+  if (p === '/client') return { type: 'portal-unified' }
+  if (p === '/reports') return { type: 'portal-unified' }
+  if (p === '/talent') return { type: 'portal-unified' }
+  if (p === '/admin') return { type: 'portal-unified' }
   if (p === '/join') return { type: 'join' }
-  if (p === '/talent') return { type: 'talent' }
-  if (p === '/admin') return { type: 'admin' }
   return { type: '404' }
 }
 
@@ -27,9 +28,6 @@ export const routes = [
   ...services.map((s) => `/services/${s.slug}`),
   ...allWork.filter((w) => w.images && w.images.length > 0).map((w) => `/work/${w.id}`),
   ...portals.map((p) => `/portals/${p.slug}`),
-  '/client',
-  '/reports',
+  '/portal',
   '/join',
-  '/talent',
-  '/admin',
 ]
