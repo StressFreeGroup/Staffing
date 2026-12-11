@@ -174,10 +174,16 @@ function AdminTalent() {
   const [markets, setMarkets] = useState({})
   const [marketList, setMarketList] = useState([])
   const [filters, setFilters] = useState({ search: '', market_id: '', status: '', source: '', showHidden: false })
+  const [colFilters, setColFilters] = useState({ name: '', email: '', phone: '', tier: '' })
+  const [sort, setSort] = useState({ col: 'created_at', dir: 'desc' })
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
   const [selected, setSelected] = useState(null)
+  const [editingId, setEditingId] = useState(null)
+  const [editRow, setEditRow] = useState({})
   const PAGE = 25
+
+  const SORT_MAP = { name: 'first_name', email: 'email', phone: 'phone', market: 'market_id', status: 'status', tier: 'tier', source: 'source', created: 'created_at' }
 
   useEffect(() => {
     fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR })
@@ -187,19 +193,42 @@ function AdminTalent() {
       }).catch(() => {})
   }, [])
 
+  function toggleSort(col) {
+    const dbCol = SORT_MAP[col] || col
+    setSort(prev => prev.col === dbCol ? { col: dbCol, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { col: dbCol, dir: 'asc' })
+  }
+  useEffect(() => { search(0) }, [sort])
+
   async function search(pg = 0) {
-    let url = `${SB_URL}/talent?select=*&order=created_at.desc`
+    let url = `${SB_URL}/talent?select=*&order=${sort.col}.${sort.dir}`
     if (!filters.showHidden) url += '&admin_only=not.eq.true'
     if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*,email.ilike.*${encodeURIComponent(filters.search)}*)`
     if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
     if (filters.status) url += `&status=eq.${filters.status}`
     if (filters.source) url += `&source=cs.{${encodeURIComponent(filters.source)}}`
+    if (colFilters.name) url += `&or=(first_name.ilike.*${encodeURIComponent(colFilters.name)}*,last_name.ilike.*${encodeURIComponent(colFilters.name)}*)`
+    if (colFilters.email) url += `&email=ilike.*${encodeURIComponent(colFilters.email)}*`
+    if (colFilters.phone) url += `&phone=ilike.*${encodeURIComponent(colFilters.phone)}*`
+    if (colFilters.tier) url += `&tier=eq.${colFilters.tier}`
     url += `&offset=${pg * PAGE}&limit=${PAGE}`
     const res = await fetch(url, { headers: { ...HDR, Prefer: 'count=exact' } })
     const data = await res.json()
     const tot = parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
     if (Array.isArray(data)) { setTalent(data); setTotal(tot); setPage(pg) }
   }
+
+  function startEdit(e, t) {
+    e.stopPropagation()
+    setEditingId(t.id)
+    setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '' })
+  }
+  async function saveEdit(e) {
+    e.stopPropagation()
+    await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(editRow) })
+    setEditingId(null)
+    search(page)
+  }
+  function cancelEdit(e) { e.stopPropagation(); setEditingId(null) }
 
   useEffect(() => { search(0) }, [])
 
@@ -263,10 +292,54 @@ function AdminTalent() {
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
-            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Market</th><th>Status</th><th>Tier</th><th>Source</th><th>Actions</th></tr>
+            <tr>
+              {[['name','Name'],['email','Email'],['phone','Phone'],['market','Market'],['status','Status'],['tier','Tier'],['source','Source']].map(([key,label]) => {
+                const dbCol = SORT_MAP[key] || key
+                const active = sort.col === dbCol
+                return <th key={key} className={s.sortTh} onClick={() => toggleSort(key)}>{label} <span className={s.sortArrow}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span></th>
+              })}
+              <th>Actions</th>
+            </tr>
+            <tr className={s.filterRow}>
+              <td><input className={s.colFilter} placeholder="Filter name" value={colFilters.name} onChange={e => setColFilters(f => ({ ...f, name: e.target.value }))} onKeyDown={e => e.key === 'Enter' && search(0)} /></td>
+              <td><input className={s.colFilter} placeholder="Filter email" value={colFilters.email} onChange={e => setColFilters(f => ({ ...f, email: e.target.value }))} onKeyDown={e => e.key === 'Enter' && search(0)} /></td>
+              <td><input className={s.colFilter} placeholder="Filter phone" value={colFilters.phone} onChange={e => setColFilters(f => ({ ...f, phone: e.target.value }))} onKeyDown={e => e.key === 'Enter' && search(0)} /></td>
+              <td></td>
+              <td></td>
+              <td><select className={s.colFilter} value={colFilters.tier} onChange={e => { setColFilters(f => ({ ...f, tier: e.target.value })); setTimeout(() => search(0), 0) }}>
+                <option value="">All</option>
+                {['ambassador','lead','manager','specialist'].map(ti => <option key={ti}>{ti}</option>)}
+              </select></td>
+              <td></td>
+              <td><button className={s.miniBtnGhost} onClick={() => { setColFilters({ name: '', email: '', phone: '', tier: '' }); setTimeout(() => search(0), 0) }} style={{ fontSize: '.65rem' }}>Clear</button></td>
+            </tr>
           </thead>
           <tbody>
-            {talent.map(t => (
+            {talent.map(t => editingId === t.id ? (
+              <tr key={t.id} className={s.editingRow}>
+                <td><input className={s.inlineInput} value={editRow.first_name} onChange={e => setEditRow(r => ({ ...r, first_name: e.target.value }))} placeholder="First" style={{ width: '45%' }} /> <input className={s.inlineInput} value={editRow.last_name} onChange={e => setEditRow(r => ({ ...r, last_name: e.target.value }))} placeholder="Last" style={{ width: '45%' }} /></td>
+                <td><input className={s.inlineInput} value={editRow.email} onChange={e => setEditRow(r => ({ ...r, email: e.target.value }))} /></td>
+                <td><input className={s.inlineInput} value={editRow.phone} onChange={e => setEditRow(r => ({ ...r, phone: e.target.value }))} /></td>
+                <td><select className={s.inlineInput} value={editRow.market_id} onChange={e => setEditRow(r => ({ ...r, market_id: e.target.value }))}>
+                  <option value="">—</option>
+                  {marketList.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select></td>
+                <td><select className={s.inlineInput} value={editRow.status} onChange={e => setEditRow(r => ({ ...r, status: e.target.value }))}>
+                  {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st}>{st}</option>)}
+                </select></td>
+                <td><select className={s.inlineInput} value={editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))}>
+                  <option value="">—</option>
+                  {['ambassador','lead','manager','specialist'].map(ti => <option key={ti}>{ti}</option>)}
+                </select></td>
+                <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
+                <td>
+                  <div className={s.actionBtns}>
+                    <button className={s.miniBtn} onClick={saveEdit}>Save</button>
+                    <button className={s.miniBtnGhost} onClick={cancelEdit}>Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            ) : (
               <tr key={t.id} className={t.admin_only ? s.rowDim : ''} onClick={() => openDetail(t)} style={{ cursor: 'pointer' }}>
                 <td><strong>{t.first_name} {t.last_name || ''}</strong></td>
                 <td>{t.email || '—'}</td>
@@ -277,6 +350,7 @@ function AdminTalent() {
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
+                    <button className={s.miniBtn} onClick={e => startEdit(e, t)} title="Quick edit">Edit</button>
                     {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active' }) }}>Activate</button>}
                     {t.status === 'active' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }) }}>Deactivate</button>}
                   </div>

@@ -62,6 +62,16 @@ textarea.input { resize: vertical; }
 .table td { padding: .55rem .5rem; border-bottom: 1px solid var(--line, #eee); vertical-align: top; }
 .table tr:hover td { background: var(--bg-alt, #fafafa); }
 .sourceCell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; color: var(--muted, #888); }
+.sortTh { cursor: pointer; user-select: none; }
+.sortTh:hover { color: var(--purple, #6c3fa0); }
+.sortArrow { font-size: .6rem; margin-left: .2rem; opacity: .5; }
+.sortTh:hover .sortArrow { opacity: 1; }
+.filterRow td { padding: .3rem .3rem; background: var(--bg-alt, #f9f9f9); border-bottom: 2px solid var(--line, #ddd); }
+.colFilter { width: 100%; padding: .25rem .4rem; border: 1px solid var(--line, #ddd); border-radius: 4px; font-size: .75rem; background: #fff; }
+.colFilter:focus { outline: none; border-color: var(--purple, #6c3fa0); }
+.editingRow td { background: #fef9e7; }
+.inlineInput { padding: .25rem .4rem; border: 1px solid var(--line, #ccc); border-radius: 4px; font-size: .82rem; width: 100%; background: #fff; }
+.inlineInput:focus { outline: none; border-color: var(--purple, #6c3fa0); }
 
 /* ── Badges ── */
 .badge { padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; display: inline-block; }
