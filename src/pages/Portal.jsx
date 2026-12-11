@@ -307,7 +307,7 @@ function AdminTalent() {
               <td></td>
               <td><select className={s.colFilter} value={colFilters.tier} onChange={e => { setColFilters(f => ({ ...f, tier: e.target.value })); setTimeout(() => search(0), 0) }}>
                 <option value="">All</option>
-                {['ambassador','lead','manager','specialist'].map(ti => <option key={ti}>{ti}</option>)}
+                {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
               </select></td>
               <td></td>
               <td><button className={s.miniBtnGhost} onClick={() => { setColFilters({ name: '', email: '', phone: '', tier: '' }); setTimeout(() => search(0), 0) }} style={{ fontSize: '.65rem' }}>Clear</button></td>
@@ -328,7 +328,7 @@ function AdminTalent() {
                 </select></td>
                 <td><select className={s.inlineInput} value={editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))}>
                   <option value="">—</option>
-                  {['ambassador','lead','manager','specialist'].map(ti => <option key={ti}>{ti}</option>)}
+                  {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
                 </select></td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
@@ -345,7 +345,7 @@ function AdminTalent() {
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
                 <td><Badge status={t.status} /></td>
-                <td>{t.tier || '—'}</td>
+                <td>{t.tier === 'all_star' ? <span className={s.allStarLabel}>All Star</span> : (t.tier || '—')}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
@@ -487,7 +487,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
         <div className={s.field}><label>Tier</label>
           <select className={s.input} value={form.tier} onChange={e => set('tier', e.target.value)}>
             <option value="">--</option>
-            {['ambassador', 'lead', 'manager', 'specialist'].map(ti => <option key={ti}>{ti}</option>)}
+            {['ambassador', 'all_star', 'lead', 'manager', 'specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
           </select>
         </div>
         <div className={s.field}><label>Rating (1-5)</label><input className={s.input} type="number" step="0.1" min="1" max="5" value={form.rating} onChange={e => set('rating', e.target.value)} /></div>
