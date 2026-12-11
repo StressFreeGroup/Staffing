@@ -185,6 +185,51 @@ textarea.input { resize: vertical; }
 .guestBanner p { max-width: 560px; margin: 0 auto .75rem; color: var(--muted, #666); font-size: .95rem; }
 .guestActions { display: flex; gap: .75rem; justify-content: center; margin-top: 1rem; }
 
+/* ── Coverage Map ── */
+.coverageMap { display: flex; gap: 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--line, #eee); border-radius: 12px; overflow: hidden; background: var(--bg, #fff); }
+.mapContainer { flex: 1; min-height: 320px; padding: .5rem; }
+.mapSvg { width: 100%; height: 100%; }
+.marketList { width: 240px; padding: 1rem; overflow-y: auto; max-height: 380px; border-left: 1px solid var(--line, #eee); background: var(--bg-alt, #fafafa); }
+.marketChip { padding: .2rem .5rem; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; font-size: .7rem; cursor: pointer; color: var(--ink, #333); transition: all .15s; }
+.marketChip:hover { border-color: var(--purple, #6c3fa0); color: var(--purple, #6c3fa0); }
+.marketChipActive { background: var(--purple, #6c3fa0); color: #fff; border-color: var(--purple, #6c3fa0); }
+
+/* ── Browse tabs ── */
+.browseTabs { display: flex; gap: .3rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.browseTab { padding: .35rem .75rem; border: 1px solid var(--line, #ddd); border-radius: 999px; background: transparent; font-size: .78rem; font-weight: 600; cursor: pointer; color: var(--muted, #888); }
+.browseTab:hover { border-color: var(--purple, #6c3fa0); color: var(--purple, #6c3fa0); }
+.browseTabActive { background: var(--purple, #6c3fa0); color: #fff; border-color: var(--purple, #6c3fa0); }
+
+/* ── Bulk action bar ── */
+.bulkBar { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; background: var(--lav, #f3f1f8); border-radius: 8px; margin-bottom: 1rem; }
+
+/* ── Talent card enhancements ── */
+.talentCardSelected { box-shadow: 0 0 0 2px var(--purple, #6c3fa0); }
+.cardSelect { position: absolute; top: .5rem; left: .5rem; }
+.talentCard { position: relative; }
+.favBtn { position: absolute; top: .5rem; right: .5rem; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #e74c3c; opacity: .4; transition: opacity .15s; padding: 0; line-height: 1; }
+.favBtn:hover { opacity: 1; }
+.talentPhoto { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; margin: 0 auto; background: var(--lav, #f3f1f8); cursor: pointer; }
+.talentPhoto img { width: 100%; height: 100%; object-fit: cover; }
+.talentInitials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; color: var(--purple, #6c3fa0); }
+
+/* ── Profile modal ── */
+.profileOverlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.profileModal { background: var(--bg, #fff); border-radius: 16px; max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative; }
+.profileClose { position: absolute; top: .75rem; right: .75rem; background: rgba(0,0,0,.2); border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: .85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
+.profileHeader { background: var(--purple, #6c3fa0); padding: 1.25rem; text-align: center; border-radius: 16px 16px 0 0; }
+.profileLogo { height: 36px; }
+.profileBody { padding: 1.5rem; text-align: center; }
+.profilePhotoLg { width: 120px; height: 120px; border-radius: 50%; overflow: hidden; margin: 0 auto; background: var(--lav, #f3f1f8); }
+.profilePhotoLg img { width: 100%; height: 100%; object-fit: cover; }
+.profileFooter { background: var(--purple, #6c3fa0); padding: .75rem; text-align: center; border-radius: 0 0 16px 16px; }
+.groupModal { background: var(--bg, #fff); border-radius: 16px; padding: 1.5rem; max-width: 400px; width: 100%; }
+
+@media (max-width: 768px) {
+  .coverageMap { flex-direction: column; }
+  .marketList { width: 100%; max-height: 200px; border-left: none; border-top: 1px solid var(--line, #eee); }
+}
+
 /* ── Profile completion ── */
 .completionBar { margin-bottom: 1.25rem; }
 .completionTrack { height: 6px; background: var(--line, #eee); border-radius: 999px; overflow: hidden; margin-bottom: .35rem; }

@@ -2162,7 +2162,232 @@ function ClientRequestForm({ clientId, onCreated }) {
   )
 }
 
-/* ─────────────────── GUEST ─────────────────── */
+/* ─────────────────── GUEST / PUBLIC TALENT BROWSE ─────────────────── */
+function PublicTalentBrowse({ clientId, onShortlist, shortlistIds = [], isAdmin } = {}) {
+  const [talent, setTalent] = useState([])
+  const [markets, setMarkets] = useState([])
+  const [photos, setPhotos] = useState({}) // talent_id → url
+  const [filters, setFilters] = useState({ market_id: '', search: '' })
+  const [loading, setLoading] = useState(true)
+  const [selected, setSelected] = useState(new Set())
+  const [favorites, setFavorites] = useState(() => { try { return JSON.parse(localStorage.getItem('sfs_favs') || '[]') } catch { return [] } })
+  const [groups, setGroups] = useState(() => { try { return JSON.parse(localStorage.getItem('sfs_groups') || '{}') } catch { return {} } })
+  const [activeTab, setActiveTab] = useState('all') // all | favorites | group name
+  const [profileOpen, setProfileOpen] = useState(null)
+  const [showGroupModal, setShowGroupModal] = useState(false)
+  const [newGroupName, setNewGroupName] = useState('')
+  const [showMap, setShowMap] = useState(true)
+
+  useEffect(() => { try { localStorage.setItem('sfs_favs', JSON.stringify(favorites)) } catch {} }, [favorites])
+  useEffect(() => { try { localStorage.setItem('sfs_groups', JSON.stringify(groups)) } catch {} }, [groups])
+
+  useEffect(() => {
+    fetch(`${SB_URL}/markets?select=id,name,state,lat,lng,region&active=eq.true&order=name`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setMarkets(d) }).catch(() => {})
+    searchTalent()
+  }, [])
+
+  async function searchTalent() {
+    setLoading(true)
+    let url = `${SB_URL}/talent?select=id,first_name,last_name,location,market_id,certifications,languages,bio,tier,social_instagram,social_tiktok,social_linkedin,height,weight&status=eq.active&admin_only=not.eq.true&order=rating.desc.nullslast,created_at.desc&limit=100`
+    if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
+    if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*)`
+    const res = await fetch(url, { headers: HDR })
+    const data = await res.json()
+    if (Array.isArray(data)) {
+      setTalent(data)
+      // Load primary photos for these talent
+      const ids = data.map(t => t.id)
+      if (ids.length > 0) {
+        const photoRes = await fetch(`${SB_URL}/attachments?talent_id=in.(${ids.join(',')})&kind=in.(headshot,photo,full_body)&is_primary=eq.true&select=talent_id,url`, { headers: HDR })
+        const photoData = await photoRes.json()
+        if (Array.isArray(photoData)) {
+          const pm = {}; photoData.forEach(p => { pm[p.talent_id] = p.url }); setPhotos(pm)
+        }
+      }
+    }
+    setLoading(false)
+  }
+
+  const marketMap = {}; markets.forEach(m => { marketMap[m.id] = `${m.name}, ${m.state || ''}` })
+  // Market talent counts
+  const marketCounts = {}; talent.forEach(t => { if (t.market_id) marketCounts[t.market_id] = (marketCounts[t.market_id] || 0) + 1 })
+  // Markets grouped by region
+  const byRegion = {}; markets.forEach(m => { if (!byRegion[m.region]) byRegion[m.region] = []; byRegion[m.region].push(m) })
+
+  function toggleFav(id) { setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]) }
+  function toggleSelect(id) { setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n }) }
+  function saveGroup() { if (!newGroupName.trim()) return; setGroups(g => ({ ...g, [newGroupName.trim()]: [...selected] })); setShowGroupModal(false); setNewGroupName('') }
+
+  // Filter talent based on active tab
+  let displayTalent = talent
+  if (activeTab === 'favorites') displayTalent = talent.filter(t => favorites.includes(t.id))
+  else if (activeTab !== 'all' && groups[activeTab]) displayTalent = talent.filter(t => groups[activeTab].includes(t.id))
+
+  return (
+    <div>
+      {/* Coverage Map */}
+      {showMap && markets.length > 0 && (
+        <div className={s.coverageMap}>
+          <div className={s.mapContainer}>
+            <svg viewBox="0 0 960 600" className={s.mapSvg}>
+              {/* Simple US outline background */}
+              <rect x="0" y="0" width="960" height="600" fill="var(--bg-alt, #f8f7fc)" rx="8" />
+              {/* Market dots */}
+              {markets.filter(m => m.lat && m.lng).map(m => {
+                const x = ((parseFloat(m.lng) + 130) / 65) * 900 + 30
+                const y = ((50 - parseFloat(m.lat)) / 28) * 520 + 40
+                const count = marketCounts[m.id] || 0
+                const r = Math.max(6, Math.min(22, 6 + count * 0.3))
+                return (
+                  <g key={m.id} style={{ cursor: 'pointer' }} onClick={() => { setFilters(f => ({ ...f, market_id: String(m.id) })); setTimeout(() => searchTalent(), 0) }}>
+                    <circle cx={x} cy={y} r={r} fill="var(--purple, #6c3fa0)" opacity={filters.market_id === String(m.id) ? 1 : 0.5} stroke="#fff" strokeWidth="2" />
+                    {count > 0 && r >= 10 && <text x={x} y={y + 4} textAnchor="middle" fill="#fff" fontSize="9" fontWeight="700">{count}</text>}
+                    <text x={x} y={y + r + 12} textAnchor="middle" fill="var(--muted, #888)" fontSize="9" fontWeight="600">{m.name}</text>
+                  </g>
+                )
+              })}
+            </svg>
+          </div>
+          <div className={s.marketList}>
+            <h4 style={{ margin: '0 0 .5rem', fontSize: '.85rem' }}>Markets by Region</h4>
+            {Object.entries(byRegion).sort().map(([region, ms]) => (
+              <div key={region} style={{ marginBottom: '.75rem' }}>
+                <span style={{ fontSize: '.7rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--purple, #6c3fa0)', letterSpacing: '.04em' }}>{region}</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.25rem', marginTop: '.2rem' }}>
+                  {ms.map(m => (
+                    <button key={m.id} className={`${s.marketChip} ${filters.market_id === String(m.id) ? s.marketChipActive : ''}`}
+                      onClick={() => { setFilters(f => ({ ...f, market_id: f.market_id === String(m.id) ? '' : String(m.id) })); setTimeout(() => searchTalent(), 0) }}>
+                      {m.name}{m.state ? `, ${m.state}` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <button className={s.miniBtnGhost} onClick={() => setShowMap(!showMap)} style={{ marginBottom: '.75rem', fontSize: '.72rem' }}>{showMap ? 'Hide Map' : 'Show Coverage Map'}</button>
+
+      {/* Search + Tabs */}
+      <form onSubmit={e => { e.preventDefault(); searchTalent() }} className={s.filterBar}>
+        <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search by name" />
+        <select className={s.input} value={filters.market_id} onChange={e => setFilters(f => ({ ...f, market_id: e.target.value }))}>
+          <option value="">All Markets</option>
+          {markets.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
+        </select>
+        <button type="submit" className="btn btnPrimary">Search</button>
+      </form>
+
+      {/* Tabs: All / Favorites / Groups */}
+      <div className={s.browseTabs}>
+        <button className={`${s.browseTab} ${activeTab === 'all' ? s.browseTabActive : ''}`} onClick={() => setActiveTab('all')}>All ({talent.length})</button>
+        <button className={`${s.browseTab} ${activeTab === 'favorites' ? s.browseTabActive : ''}`} onClick={() => setActiveTab('favorites')}>Favorites ({favorites.length})</button>
+        {Object.entries(groups).map(([name, ids]) => (
+          <button key={name} className={`${s.browseTab} ${activeTab === name ? s.browseTabActive : ''}`} onClick={() => setActiveTab(name)}>{name} ({ids.length})</button>
+        ))}
+      </div>
+
+      {/* Bulk actions */}
+      {selected.size > 0 && (
+        <div className={s.bulkBar}>
+          <span style={{ fontSize: '.82rem' }}>{selected.size} selected</span>
+          <button className={s.miniBtn} onClick={() => setShowGroupModal(true)}>Save to Group</button>
+          <button className={s.miniBtn} onClick={() => { /* TODO: request flow */ }}>Request Staff ({selected.size})</button>
+          <button className={s.miniBtnGhost} onClick={() => setSelected(new Set())}>Clear</button>
+        </div>
+      )}
+
+      {loading ? <p className={s.muted}>Loading talent...</p> : displayTalent.length === 0 ? <p className={s.muted}>No talent found.</p> : (
+        <div className={s.talentGrid}>
+          {displayTalent.map(t => (
+            <div key={t.id} className={`${s.talentCard} ${selected.has(t.id) ? s.talentCardSelected : ''}`}>
+              <div className={s.cardSelect} onClick={e => { e.stopPropagation(); toggleSelect(t.id) }}>
+                <input type="checkbox" checked={selected.has(t.id)} readOnly />
+              </div>
+              <button className={s.favBtn} onClick={e => { e.stopPropagation(); toggleFav(t.id) }} title={favorites.includes(t.id) ? 'Remove from favorites' : 'Add to favorites'}>
+                {favorites.includes(t.id) ? '♥' : '♡'}
+              </button>
+              <div className={s.talentPhoto} onClick={() => setProfileOpen(t)}>
+                {photos[t.id] ? <img src={photos[t.id]} alt={t.first_name} /> : <span className={s.talentInitials}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</span>}
+              </div>
+              <h4 onClick={() => setProfileOpen(t)} style={{ cursor: 'pointer' }}>{t.first_name} {t.last_name?.[0] ? t.last_name[0] + '.' : ''}</h4>
+              <p className={s.muted} style={{ fontSize: '.78rem' }}>{t.market_id ? (marketMap[t.market_id] || '') : (t.location || '')}</p>
+              {t.tier === 'all_star' && <span className={s.allStarLabel}>All Star</span>}
+              {t.tier && t.tier !== 'all_star' && <span className={s.tag} style={{ marginTop: '.2rem' }}>{statusLabel(t.tier)}</span>}
+              {t.certifications?.length > 0 && (
+                <div className={s.tagRow} style={{ marginTop: '.3rem' }}>{t.certifications.slice(0, 3).map(c => <span key={c} className={s.tag}>{c}</span>)}</div>
+              )}
+              {clientId && onShortlist && (
+                <div style={{ marginTop: '.4rem' }}>
+                  {shortlistIds.includes(t.id) ? <span className={s.muted} style={{ fontSize: '.72rem' }}>Shortlisted</span> : <button className={s.miniBtn} onClick={() => onShortlist(t.id)}>Shortlist</button>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Profile Modal */}
+      {profileOpen && (
+        <div className={s.profileOverlay} onClick={() => setProfileOpen(null)}>
+          <div className={s.profileModal} onClick={e => e.stopPropagation()}>
+            <button className={s.profileClose} onClick={() => setProfileOpen(null)}>x</button>
+            <div className={s.profileHeader}>
+              <img src="/sfstaffing-logo.png" alt="Stress Free Staffing" className={s.profileLogo} onError={e => { e.target.style.display = 'none' }} />
+            </div>
+            <div className={s.profileBody}>
+              <div className={s.profilePhotoLg}>
+                {photos[profileOpen.id] ? <img src={photos[profileOpen.id]} alt={profileOpen.first_name} /> : <span className={s.talentInitials} style={{ fontSize: '2rem', width: '120px', height: '120px' }}>{(profileOpen.first_name?.[0] || '').toUpperCase()}{(profileOpen.last_name?.[0] || '').toUpperCase()}</span>}
+              </div>
+              <h3 style={{ margin: '.5rem 0 0' }}>{profileOpen.first_name} {profileOpen.last_name?.[0] ? profileOpen.last_name[0] + '.' : ''}</h3>
+              <p className={s.muted}>{profileOpen.market_id ? (marketMap[profileOpen.market_id] || '') : (profileOpen.location || '')}</p>
+              {profileOpen.tier === 'all_star' && <span className={s.allStarLabel} style={{ marginTop: '.3rem' }}>All Star</span>}
+              {profileOpen.tier && profileOpen.tier !== 'all_star' && <span className={s.tag}>{statusLabel(profileOpen.tier)}</span>}
+              {profileOpen.height && <p style={{ fontSize: '.82rem', margin: '.3rem 0 0' }}>Height: {profileOpen.height} | Weight: {profileOpen.weight || '—'}</p>}
+              {profileOpen.bio && <p style={{ fontSize: '.85rem', marginTop: '.75rem', lineHeight: 1.5 }}>{profileOpen.bio}</p>}
+              {profileOpen.certifications?.length > 0 && <div style={{ marginTop: '.5rem' }}><strong style={{ fontSize: '.78rem' }}>Skills:</strong><div className={s.tagRow} style={{ marginTop: '.2rem' }}>{profileOpen.certifications.map(c => <span key={c} className={s.tag}>{c}</span>)}</div></div>}
+              {profileOpen.languages?.length > 0 && <p style={{ fontSize: '.82rem', marginTop: '.35rem' }}>Languages: {profileOpen.languages.join(', ')}</p>}
+              <div style={{ display: 'flex', gap: '.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                {profileOpen.social_instagram && <a href={`https://instagram.com/${profileOpen.social_instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className={s.miniBtn}>Instagram</a>}
+                {profileOpen.social_tiktok && <a href={`https://tiktok.com/@${profileOpen.social_tiktok.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className={s.miniBtn}>TikTok</a>}
+                {profileOpen.social_linkedin && <a href={profileOpen.social_linkedin.startsWith('http') ? profileOpen.social_linkedin : `https://linkedin.com/in/${profileOpen.social_linkedin}`} target="_blank" rel="noopener noreferrer" className={s.miniBtn}>LinkedIn</a>}
+              </div>
+            </div>
+            <div className={s.profileFooter}>
+              <span style={{ fontSize: '.72rem', color: '#fff', opacity: 0.8 }}>Stress Free Staffing & Events</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Group Modal */}
+      {showGroupModal && (
+        <div className={s.profileOverlay} onClick={() => setShowGroupModal(false)}>
+          <div className={s.groupModal} onClick={e => e.stopPropagation()}>
+            <h4>Save {selected.size} staff to a group</h4>
+            <input className={s.input} placeholder="Group name, e.g. Coachella Team A" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} autoFocus onKeyDown={e => e.key === 'Enter' && saveGroup()} />
+            <div style={{ display: 'flex', gap: '.5rem', marginTop: '.75rem' }}>
+              <button className="btn btnPrimary" onClick={saveGroup}>Save Group</button>
+              <button className={s.miniBtnGhost} onClick={() => setShowGroupModal(false)}>Cancel</button>
+            </div>
+            {Object.keys(groups).length > 0 && (
+              <div style={{ marginTop: '1rem' }}>
+                <span className={s.muted} style={{ fontSize: '.75rem' }}>Or add to existing group:</span>
+                <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap', marginTop: '.3rem' }}>
+                  {Object.keys(groups).map(name => (
+                    <button key={name} className={s.miniBtn} onClick={() => { setGroups(g => ({ ...g, [name]: [...new Set([...g[name], ...selected])] })); setShowGroupModal(false) }}>{name}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function GuestView() {
   return (
     <div>
