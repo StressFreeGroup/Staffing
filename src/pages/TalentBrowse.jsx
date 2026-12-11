@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo, memo } from 'react'
 import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps'
 import s from './TalentBrowse.module.css'
+import TalentProfile, { CORE_ROLES } from './TalentProfile'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
 const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json'
-const ROLES = ['Brand Ambassador', 'Promotional Model', 'Sampling / Demo Specialist', 'Event Staff', 'Street Team', 'Trade Show Rep', 'Emcee / Host', 'Bartender', 'Team Lead', 'Field Manager']
+const ROLES = [...CORE_ROLES, 'Promotional Model', 'Sampling / Demo Specialist', 'Event Staff', 'Street Team', 'Trade Show Rep', 'Emcee / Host', 'Bartender', 'Field Manager']
 const REGION_ORDER = ['West', 'Midwest', 'South', 'Southeast', 'Northeast', 'Canada']
-const COLS = 'id,first_name,last_name,location,market_id,certifications,languages,bio,tier,status,photo_url,photo_full_url,admin_only'
+const COLS = 'id,first_name,last_name,location,market_id,certifications,languages,bio,tier,status,photo_url,photo_full_url,admin_only,is_all_star'
 
 /* ── favorites and groups, saved in this browser per signed-in email ── */
 const storeKey = (owner) => `sfs_saved_${owner || 'guest'}`
@@ -73,49 +74,6 @@ const CoverageMap = memo(function CoverageMap({ markets, counts, selected, onSel
     </ComposableMap>
   )
 })
-
-/* ── branded profile ── */
-function Profile({ t, market, saved, canAssign, onClose, onRequest, onAssign, onGroup }) {
-  return (
-    <div className={s.overlay} onClick={onClose}>
-      <div className={s.profile} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${shortName(t)} profile`}>
-        <div className={s.profileHead}>
-          <img src="/brand/logo-full.webp" alt="Stress Free Staffing" className={s.profileLogo} />
-          <div className={s.profileHeadText}>
-            <span>Talent Profile</span>
-            <small>stressfreestaffing.com</small>
-          </div>
-          <button className={s.close} onClick={onClose} aria-label="Close">×</button>
-        </div>
-        <div className={s.profileBody}>
-          <div className={s.profilePhotos}>
-            <Photo t={t} className={s.profileMain} />
-            {t.photo_full_url && <img className={s.profileFull} src={t.photo_full_url} alt="Full body" />}
-          </div>
-          <div className={s.profileInfo}>
-            <h2>{shortName(t)}</h2>
-            <p className={s.profileMarket}>{market || t.location || 'Market pending'}</p>
-            {t.tier && <p className={s.profileTier}>{cap(t.tier)}</p>}
-            {t.bio && <p className={s.profileBio}>{t.bio}</p>}
-            {t.certifications?.length > 0 && (
-              <div className={s.profileSection}><h4>Skills and certifications</h4><div className={s.chips}>{t.certifications.map((c) => <span key={c} className={s.chip}>{c}</span>)}</div></div>
-            )}
-            {t.languages?.length > 0 && (
-              <div className={s.profileSection}><h4>Languages</h4><p>{t.languages.join(', ')}</p></div>
-            )}
-            <div className={s.profileActions}>
-              <button className="btn btnPrimary" onClick={() => onRequest([t.id])}>Request {t.first_name?.split(' ')[0]}</button>
-              {canAssign && <button className="btn btnGhost" onClick={() => onAssign([t.id])}>Assign to campaign</button>}
-              <button className="btn btnGhost" onClick={() => saved.toggleFav(t.id)}>{saved.isFav(t.id) ? 'Favorited' : 'Add to favorites'}</button>
-              <button className="btn btnGhost" onClick={() => onGroup([t.id])}>Save to group</button>
-            </div>
-          </div>
-        </div>
-        <div className={s.profileFoot}>Stress Free Staffing &amp; Events · A Stress Free Group company · 25+ years of event staffing nationwide</div>
-      </div>
-    </div>
-  )
-}
 
 /* ── group picker ── */
 function GroupDialog({ ids, saved, onClose }) {
@@ -309,7 +267,19 @@ export default function TalentBrowse({ session }) {
   const [view, setView] = useState('all') // all | favorites | group id
   const [photosOnly, setPhotosOnly] = useState(true)
   const [picked, setPicked] = useState([])
-  const [open, setOpen] = useState(null)
+  const [open, setOpenRaw] = useState(null)
+  const setOpen = (id) => {
+    setOpenRaw(id)
+    if (typeof window === 'undefined') return
+    const u = new URL(window.location.href)
+    if (id) u.searchParams.set('talent', id); else u.searchParams.delete('talent')
+    window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+  }
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const id = new URLSearchParams(window.location.search).get('talent')
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) setOpenRaw(id)
+  }, [])
   const [dialog, setDialog] = useState(null) // { type, ids }
 
   useEffect(() => {
@@ -361,7 +331,6 @@ export default function TalentBrowse({ session }) {
   const byId = useMemo(() => Object.fromEntries(talent.map((t) => [t.id, t])), [talent])
   const pickedPeople = picked.map((id) => byId[id]).filter(Boolean)
   const togglePick = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id])
-  const openT = open && byId[open]
   const dialogPeople = dialog ? dialog.ids.map((id) => byId[id]).filter(Boolean) : []
 
   return (
@@ -429,6 +398,7 @@ export default function TalentBrowse({ session }) {
               <div className={s.cardBody}>
                 <button className={s.cardName} onClick={() => setOpen(t.id)}>{shortName(t)}</button>
                 <span className={s.cardMarket}>{mkName[t.market_id] || t.location || 'Market pending'}</span>
+                {t.is_all_star && <span className={s.allStar}>&#9733; All Star</span>}
                 {isAdmin && t.status !== 'active' && <span className={s.status}>{t.status}</span>}
                 {group && <button className={s.linkBtn} onClick={() => saved.removeFromGroup(group.id, t.id)}>Remove from group</button>}
               </div>
@@ -451,7 +421,8 @@ export default function TalentBrowse({ session }) {
         </div>
       )}
 
-      {openT && <Profile t={openT} market={mkName[openT.market_id]} saved={saved} canAssign={canAssign}
+      {open && <TalentProfile talentId={open} mode={isAdmin ? 'admin' : 'public'} markets={markets} canAssign={canAssign}
+        isFav={saved.isFav(open)} onToggleFav={saved.toggleFav}
         onClose={() => setOpen(null)}
         onRequest={(ids) => { setOpen(null); setDialog({ type: 'request', ids }) }}
         onAssign={(ids) => { setOpen(null); setDialog({ type: 'assign', ids }) }}

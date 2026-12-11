@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import s from './Portal.module.css'
 import TalentBrowse from './TalentBrowse'
+import TalentProfile from './TalentProfile'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
@@ -107,7 +108,7 @@ function PortalLogin({ onLogin }) {
 
 /* ─────────────────── ADMIN DASHBOARD ─────────────────── */
 function AdminView({ session }) {
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('talent') ? 'browse' : 'overview'))
   const tabs = [
     ['overview', 'Overview'],
     ['browse', 'Talent Map'],
@@ -221,7 +222,8 @@ function AdminTalent() {
     if (colFilters.name) url += `&or=(first_name.ilike.*${encodeURIComponent(colFilters.name)}*,last_name.ilike.*${encodeURIComponent(colFilters.name)}*)`
     if (colFilters.email) url += `&email=ilike.*${encodeURIComponent(colFilters.email)}*`
     if (colFilters.phone) url += `&phone=ilike.*${encodeURIComponent(colFilters.phone)}*`
-    if (colFilters.tier) url += `&tier=eq.${colFilters.tier}`
+    if (colFilters.tier === 'all_star') url += '&is_all_star=is.true'
+    else if (colFilters.tier) url += `&tier=eq.${colFilters.tier}`
     url += `&offset=${pg * PAGE}&limit=${PAGE}`
     const res = await fetch(url, { headers: { ...HDR, Prefer: 'count=exact' } })
     const data = await res.json()
@@ -241,7 +243,7 @@ function AdminTalent() {
 
   function startEdit(t) {
     setEditingId(t.id)
-    setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '', is_all_star: t.tier === 'all_star', editPosIds: [] })
+    setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '', is_all_star: !!t.is_all_star, editPosIds: [] })
     // Load this talent's position IDs for inline editing
     fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setEditRow(r => ({ ...r, editPosIds: d.map(p => p.position_id) })) }).catch(() => {})
@@ -257,7 +259,8 @@ function AdminTalent() {
       email: editRow.email || null,
       phone: editRow.phone || null,
       status: editRow.status || 'pending',
-      tier: editRow.is_all_star ? 'all_star' : (editRow.tier || null),
+      tier: editRow.tier && editRow.tier !== 'all_star' ? editRow.tier : null,
+      is_all_star: !!editRow.is_all_star,
       market_id: editRow.market_id ? parseInt(editRow.market_id) : null,
     }
     await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(patch) })
@@ -298,6 +301,7 @@ function AdminTalent() {
     search(page)
   }
 
+  const [profileId, setProfileId] = useState(null)
   async function openDetail(t) {
     const res = await fetch(`${SB_URL}/talent?id=eq.${t.id}&select=*`, { headers: HDR })
     const data = await res.json()
@@ -306,6 +310,7 @@ function AdminTalent() {
 
   return (
     <div>
+      {profileId && <TalentProfile talentId={profileId} mode="admin" markets={marketList} onClose={() => { setProfileId(null); search(page) }} onOpenAdminTools={(tt) => { setProfileId(null); openDetail(tt) }} />}
       {selected && <TalentDetailPanel talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onDelete={deleteTalent} onClose={() => setSelected(null)} />}
 
       <form onSubmit={e => { e.preventDefault(); search(0) }} className={s.filterBar}>
@@ -349,7 +354,7 @@ function AdminTalent() {
               <td></td>
               <td><select className={s.colFilter} value={colFilters.tier} onChange={e => { setColFilters(f => ({ ...f, tier: e.target.value })); setTimeout(() => search(0), 0) }}>
                 <option value="">All</option>
-                {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
+                {['all_star','ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
               </select></td>
               <td></td>
               <td></td>
@@ -370,7 +375,7 @@ function AdminTalent() {
                   {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
                 </select></td>
                 <td>
-                  <select className={s.inlineInput} value={editRow.is_all_star ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ marginBottom: '.25rem' }}>
+                  <select className={s.inlineInput} value={editRow.tier === 'all_star' ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ marginBottom: '.25rem' }}>
                     <option value="">—</option>
                     {['ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti}</option>)}
                   </select>
@@ -401,17 +406,17 @@ function AdminTalent() {
               </tr>
             ) : (
               <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
-                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong>{t.tier === 'all_star' && <span className={s.allStarBadge} title="All Star">&#9733; All Star</span>}</div></td>
+                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong>{t.is_all_star && <span className={s.allStarBadge} title="All Star">&#9733; All Star</span>}</div></td>
                 <td>{t.email || '—'}</td>
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
                 <td><Badge status={t.status} /></td>
-                <td>{t.tier && t.tier !== 'all_star' ? statusLabel(t.tier) : '—'}</td>
+                <td>{t.tier ? statusLabel(t.tier) : '—'}</td>
                 <td className={s.posCell}>{talentPositions[t.id]?.length > 0 ? talentPositions[t.id].join(', ') : '—'}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
-                    <button className={s.miniBtn} onClick={e => { e.stopPropagation(); openDetail(t) }} title="Open full detail">Open</button>
+                    <button className={s.miniBtn} onClick={e => { e.stopPropagation(); setProfileId(t.id) }} title="Open full profile">Open</button>
                     {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active' }) }}>Activate</button>}
                     {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }) }}>Archive</button>}
                   </div>
@@ -597,7 +602,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
         <div className={s.field}><label>Tier</label>
           <select className={s.input} value={form.tier} onChange={e => set('tier', e.target.value)}>
             <option value="">--</option>
-            {['ambassador', 'all_star', 'lead', 'manager', 'specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
+            {['ambassador', 'lead', 'manager', 'specialist'].map(ti => <option key={ti} value={ti}>{ti}</option>)}
           </select>
         </div>
         <div className={s.field}><label>Rating (1-5)</label><input className={s.input} type="number" step="0.1" min="1" max="5" value={form.rating} onChange={e => set('rating', e.target.value)} /></div>
@@ -1692,6 +1697,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
 function TalentView({ session, onUpdate }) {
   const t = session.profile
   const [tab, setTab] = useState('profile')
+  const [showFull, setShowFull] = useState(false)
   const [market, setMarket] = useState(null)
   const [shifts, setShifts] = useState([])
   const [positions, setPositions] = useState([])
@@ -1821,6 +1827,11 @@ function TalentView({ session, onUpdate }) {
 
       {tab === 'profile' && (
         <div>
+          <div className={s.selfProfileBar}>
+            <div><strong>Your full profile</strong><span className={s.muted}>Photos, roles, stats, languages and uniform sizes that clients see</span></div>
+            <button className="btn btnPrimary" onClick={() => setShowFull(true)}>View and edit full profile</button>
+          </div>
+          {showFull && <TalentProfile talentId={t.id} mode="self" onClose={() => setShowFull(false)} />}
           {/* Profile completion bar */}
           {completeness < 100 && (
             <div className={s.completionBar}>

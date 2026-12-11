@@ -292,3 +292,7 @@ textarea.input { resize: vertical; }
   .talentGrid { grid-template-columns: 1fr; }
   .detailGrid { grid-template-columns: 1fr; }
 }
+.selfProfileBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; margin-bottom: 1rem; border-radius: 14px; background: var(--lav, #f4eef8); }
+.selfProfileBar > div { display: flex; flex-direction: column; gap: .2rem; }
+.selfProfileBar strong { font-family: var(--display); color: var(--ink); }
+.selfProfileBar span { font-size: .82rem; }

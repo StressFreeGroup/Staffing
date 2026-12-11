@@ -110,3 +110,4 @@ textarea.input { height: auto; padding: .6rem .85rem; resize: vertical; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .profileLogo { height: 44px; }
 }
+.allStar { display: inline-flex; align-self: flex-start; align-items: center; gap: .25rem; height: 24px; padding: 0 .6rem; margin-top: .3rem; border-radius: 999px; background: linear-gradient(135deg, #f7d774, #d9a520); color: #4a3200; font-size: .75rem; font-weight: 800; }
