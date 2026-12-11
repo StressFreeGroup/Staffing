@@ -370,16 +370,14 @@ function AdminTalent() {
                   {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
                 </select></td>
                 <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.3rem' }}>
-                    <select className={s.inlineInput} value={editRow.is_all_star ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ flex: 1 }}>
-                      <option value="">—</option>
-                      {['ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti}</option>)}
-                    </select>
-                    <label className={s.starToggle} title="All Star">
-                      <input type="checkbox" checked={editRow.is_all_star} onChange={e => setEditRow(r => ({ ...r, is_all_star: e.target.checked }))} hidden />
-                      <span className={editRow.is_all_star ? s.goldStar : s.goldStarOff}>&#9733;</span>
-                    </label>
-                  </div>
+                  <select className={s.inlineInput} value={editRow.is_all_star ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ marginBottom: '.25rem' }}>
+                    <option value="">—</option>
+                    {['ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti}</option>)}
+                  </select>
+                  <label className={s.allStarToggle} onClick={e => e.stopPropagation()}>
+                    <input type="checkbox" checked={editRow.is_all_star} onChange={e => setEditRow(r => ({ ...r, is_all_star: e.target.checked }))} />
+                    <span>All Star</span>
+                  </label>
                 </td>
                 <td className={s.posCell}>
                   <div className={s.inlinePosSelect}>
@@ -401,7 +399,7 @@ function AdminTalent() {
               </tr>
             ) : (
               <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
-                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}{t.tier === 'all_star' && <span className={s.goldStar} title="All Star">&#9733;</span>}<strong>{t.first_name} {t.last_name || ''}</strong></div></td>
+                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong>{t.tier === 'all_star' && <span className={s.allStarBadge} title="All Star">&#9733; All Star</span>}</div></td>
                 <td>{t.email || '—'}</td>
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>

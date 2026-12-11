@@ -77,10 +77,8 @@ textarea.input { resize: vertical; }
 .nameCell { display: flex; align-items: center; gap: .4rem; }
 .miniPhoto { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .miniPhotoEmpty { width: 28px; height: 28px; border-radius: 50%; background: var(--lav, #f3f1f8); color: var(--purple, #6c3fa0); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; flex-shrink: 0; }
-.goldStar { color: #d97706; font-size: 1rem; flex-shrink: 0; line-height: 1; cursor: pointer; }
-.goldStarOff { color: #ddd; font-size: 1rem; flex-shrink: 0; line-height: 1; cursor: pointer; }
-.goldStarOff:hover { color: #f0c040; }
-.starToggle { cursor: pointer; display: flex; align-items: center; }
+.allStarBadge { display: inline-flex; align-items: center; gap: .2rem; padding: .1rem .45rem; border-radius: 999px; font-size: .65rem; font-weight: 700; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; white-space: nowrap; margin-left: .4rem; }
+.allStarToggle { display: flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 600; color: #d97706; cursor: pointer; }
 .posCell { max-width: 220px; font-size: .78rem; color: var(--muted, #666); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inlinePosSelect { display: flex; flex-wrap: wrap; gap: .2rem; max-height: 120px; overflow-y: auto; max-width: 280px; }
 .inlinePosChip { padding: .1rem .4rem; border: 1px solid var(--line, #ddd); border-radius: 999px; font-size: .6rem; cursor: pointer; white-space: nowrap; color: var(--muted, #888); transition: all .15s; }
