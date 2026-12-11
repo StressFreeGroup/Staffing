@@ -217,18 +217,17 @@ function AdminTalent() {
     if (Array.isArray(data)) { setTalent(data); setTotal(tot); setPage(pg) }
   }
 
-  function startEdit(e, t) {
-    e.stopPropagation()
+  function startEdit(t) {
     setEditingId(t.id)
     setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '' })
   }
   async function saveEdit(e) {
-    e.stopPropagation()
+    if (e) e.stopPropagation()
     await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(editRow) })
     setEditingId(null)
     search(page)
   }
-  function cancelEdit(e) { e.stopPropagation(); setEditingId(null) }
+  function cancelEdit(e) { if (e) e.stopPropagation(); setEditingId(null) }
 
   useEffect(() => { search(0) }, [])
 
@@ -317,9 +316,9 @@ function AdminTalent() {
           <tbody>
             {talent.map(t => editingId === t.id ? (
               <tr key={t.id} className={s.editingRow}>
-                <td><input className={s.inlineInput} value={editRow.first_name} onChange={e => setEditRow(r => ({ ...r, first_name: e.target.value }))} placeholder="First" style={{ width: '45%' }} /> <input className={s.inlineInput} value={editRow.last_name} onChange={e => setEditRow(r => ({ ...r, last_name: e.target.value }))} placeholder="Last" style={{ width: '45%' }} /></td>
-                <td><input className={s.inlineInput} value={editRow.email} onChange={e => setEditRow(r => ({ ...r, email: e.target.value }))} /></td>
-                <td><input className={s.inlineInput} value={editRow.phone} onChange={e => setEditRow(r => ({ ...r, phone: e.target.value }))} /></td>
+                <td><input className={s.inlineInput} value={editRow.first_name} onChange={e => setEditRow(r => ({ ...r, first_name: e.target.value }))} placeholder="First" style={{ width: '45%' }} onKeyDown={e => e.key === 'Enter' && saveEdit()} /> <input className={s.inlineInput} value={editRow.last_name} onChange={e => setEditRow(r => ({ ...r, last_name: e.target.value }))} placeholder="Last" style={{ width: '45%' }} onKeyDown={e => e.key === 'Enter' && saveEdit()} /></td>
+                <td><input className={s.inlineInput} value={editRow.email} onChange={e => setEditRow(r => ({ ...r, email: e.target.value }))} onKeyDown={e => e.key === 'Enter' && saveEdit()} /></td>
+                <td><input className={s.inlineInput} value={editRow.phone} onChange={e => setEditRow(r => ({ ...r, phone: e.target.value }))} onKeyDown={e => e.key === 'Enter' && saveEdit()} /></td>
                 <td><select className={s.inlineInput} value={editRow.market_id} onChange={e => setEditRow(r => ({ ...r, market_id: e.target.value }))}>
                   <option value="">—</option>
                   {marketList.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -335,12 +334,12 @@ function AdminTalent() {
                 <td>
                   <div className={s.actionBtns}>
                     <button className={s.miniBtn} onClick={saveEdit}>Save</button>
-                    <button className={s.miniBtnGhost} onClick={cancelEdit}>Cancel</button>
+                    <button className={s.miniBtnGhost} onClick={cancelEdit}>Esc</button>
                   </div>
                 </td>
               </tr>
             ) : (
-              <tr key={t.id} className={t.admin_only ? s.rowDim : ''} onClick={() => openDetail(t)} style={{ cursor: 'pointer' }}>
+              <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
                 <td><strong>{t.first_name} {t.last_name || ''}</strong></td>
                 <td>{t.email || '—'}</td>
                 <td>{t.phone || '—'}</td>
@@ -350,7 +349,7 @@ function AdminTalent() {
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
-                    <button className={s.miniBtn} onClick={e => startEdit(e, t)} title="Quick edit">Edit</button>
+                    <button className={s.miniBtn} onClick={e => { e.stopPropagation(); openDetail(t) }} title="Open full detail">Open</button>
                     {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active' }) }}>Activate</button>}
                     {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }) }}>Archive</button>}
                   </div>

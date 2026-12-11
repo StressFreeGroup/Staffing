@@ -70,6 +70,8 @@ textarea.input { resize: vertical; }
 .colFilter { width: 100%; padding: .25rem .4rem; border: 1px solid var(--line, #ddd); border-radius: 4px; font-size: .75rem; background: #fff; }
 .colFilter:focus { outline: none; border-color: var(--purple, #6c3fa0); }
 .editingRow td { background: #fef9e7; }
+.rowDnh td { background: #fef2f2; }
+.rowDnh td:first-child strong { color: #b91c1c; }
 .inlineInput { padding: .25rem .4rem; border: 1px solid var(--line, #ccc); border-radius: 4px; font-size: .82rem; width: 100%; background: #fff; }
 .inlineInput:focus { outline: none; border-color: var(--purple, #6c3fa0); }
 
