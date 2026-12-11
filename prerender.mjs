@@ -71,6 +71,20 @@ function head(route, p) {
       crumbs([['Home', `${SITE}/`], ['Past Work', `${SITE}/#work`], [w.brand, url]]),
       { ...org, hasOfferCatalog: undefined },
     ]
+  } else if (route.type === 'portal-unified') {
+    title = 'Talent Portal and Coverage Map | Stress Free Staffing'
+    desc = 'Browse Stress Free Staffing talent by market on a live nationwide coverage map. Brand ambassadors, spokesmodels, trade show staff, event managers and more. Log in for client, talent and admin tools.'
+    image = `${SITE}/og/portal-map.jpg`
+    graph = [{ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description: desc, isPartOf: { '@id': `${SITE}/#website` } }]
+  } else if (route.type === 'join') {
+    title = 'Join the Talent Network | Stress Free Staffing'
+    desc = 'Apply to work events, sampling programs, trade shows and tours with Stress Free Staffing. Brand ambassadors, spokesmodels, event staff and managers nationwide.'
+    image = `${SITE}/og/portal-map.jpg`
+    graph = [{ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description: desc, isPartOf: { '@id': `${SITE}/#website` } }]
+  } else if (route.type === 'portal') {
+    title = `${route.portal.name} | Stress Free Staffing`
+    desc = route.portal.lede
+    image = `${SITE}/og/portal-map.jpg`
   } else {
     title = 'Page not found | Stress Free Staffing'; desc = 'This page could not be found.'; image = `${SITE}/og-image.jpg`
   }

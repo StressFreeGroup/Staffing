@@ -1,18 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import s from './Navbar.module.css'
 
 const links = [['About', 'about'], ['Services', 'services'], ['Case Studies', 'work']]
 
-const portalLinks = [
-  { label: 'Portal Login', href: '/portal', color: '#6c3fa0' },
-  { label: 'Join as Talent', href: '/join', color: '#2d8a4e' },
-]
-
 export default function Navbar({ home = true }) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  const [portalOpen, setPortalOpen] = useState(false)
-  const dropRef = useRef(null)
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 24)
@@ -21,36 +14,17 @@ export default function Navbar({ home = true }) {
     return () => window.removeEventListener('scroll', fn)
   }, [])
 
-  useEffect(() => {
-    const close = (e) => { if (dropRef.current && !dropRef.current.contains(e.target)) setPortalOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [])
 
   return (
     <header className={`${s.nav} ${scrolled ? s.scrolled : ''}`}>
       <div className={`container ${s.inner}`}>
-        {/* Portal Login / Register dropdown — top left */}
-        <div className={s.portalDrop} ref={dropRef}>
-          <button
-            className={s.portalBtn}
-            onClick={() => setPortalOpen(!portalOpen)}
-            aria-expanded={portalOpen}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
-            Login / Register
-            <svg className={`${s.chevron} ${portalOpen ? s.up : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          {portalOpen && (
-            <div className={s.portalMenu}>
-              {portalLinks.map((p) => (
-                <a key={p.href} href={p.href} className={s.portalLink} onClick={() => setPortalOpen(false)}>
-                  <span className={s.portalDot} style={{ background: p.color }} />
-                  {p.label}
-                </a>
-              ))}
-            </div>
-          )}
+        {/* Log in and register, side by side — top left */}
+        <div className={s.authBtns}>
+          <a href="/portal#login" className={s.portalBtn}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            Log In
+          </a>
+          <a href="/join" className={`${s.portalBtn} ${s.registerBtn}`}>Register</a>
         </div>
 
         <a href={home ? '#top' : '/'} className={s.logo} aria-label="Stress Free Staffing — home">

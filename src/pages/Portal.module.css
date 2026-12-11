@@ -296,3 +296,12 @@ textarea.input { resize: vertical; }
 .selfProfileBar > div { display: flex; flex-direction: column; gap: .2rem; }
 .selfProfileBar strong { font-family: var(--display); color: var(--ink); }
 .selfProfileBar span { font-size: .82rem; }
+
+.viewAsBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; margin-bottom: 1rem; border-radius: 12px; background: #fff4d6; color: #5c4500; font-size: .9rem; }
+.viewAsOverlay { position: fixed; inset: 0; z-index: 140; background: rgba(28, 16, 35, .5); display: flex; align-items: flex-start; justify-content: center; padding: 8vh 1rem; overflow-y: auto; }
+.viewAsModal { width: 100%; max-width: 560px; background: #fff; border-radius: 18px; padding: 1.4rem; }
+.viewAsList { display: grid; gap: .35rem; margin-top: .75rem; max-height: 55vh; overflow-y: auto; }
+.viewAsRow { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .55rem .65rem; border: 1px solid var(--line, #e6e0f0); border-radius: 10px; background: #fff; cursor: pointer; text-align: left; font: inherit; }
+.viewAsRow:hover { border-color: var(--purple, #6c3fa0); background: #faf8fc; }
+.viewAsRow span { display: flex; flex-direction: column; min-width: 0; }
+.viewAsRow small { font-size: .78rem; color: var(--muted, #6b6680); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

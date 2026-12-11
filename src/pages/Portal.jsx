@@ -1810,7 +1810,7 @@ function TalentView({ session, onUpdate }) {
 
           <div className={s.profileGrid}>
             <div className={s.profileCard}>
-              <div className={s.avatarBig}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
+              {t.photo_url ? <img src={t.photo_url} alt={t.first_name} className={s.avatarBig} style={{ objectFit: 'cover' }} /> : <div className={s.avatarBig}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>}
               <h3>{t.first_name} {t.last_name || ''}</h3>
               <p className={s.muted}>{t.email}</p>
               {t.phone && <p className={s.muted}>{t.phone}</p>}
@@ -2415,6 +2415,7 @@ export default function Portal({ initialView }) {
   // Restore session
   useEffect(() => {
     if (typeof window === 'undefined') return
+    if (window.location.hash === '#login') setView('login')
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved) {
@@ -2442,6 +2443,10 @@ export default function Portal({ initialView }) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)) } catch { /* ignore */ }
   }
 
+  const [viewAs, setViewAs] = useState(null) // admin only: { role, name, profile }
+  const [pickAs, setPickAs] = useState(false)
+  const isRealAdmin = session?.role === 'admin'
+  const eff = isRealAdmin && viewAs ? viewAs : session
   const roleLabel = session?.role === 'admin' ? 'Admin' : session?.role === 'talent' ? 'Talent' : session?.role === 'client' ? 'Client' : ''
 
   return (
@@ -2459,6 +2464,7 @@ export default function Portal({ initialView }) {
             {!session && view === 'login' && <button className="btn btnGhost" onClick={() => setView('guest')}>Back to Browse</button>}
             {session && (
               <div className={s.sessionBar}>
+                {isRealAdmin && <button className="btn btnGhost" onClick={() => setPickAs(true)}>View as</button>}
                 <span className={s.roleBadge}>{roleLabel}</span>
                 <button className="btn btnGhost" onClick={handleLogout}>Sign Out</button>
               </div>
@@ -2466,13 +2472,94 @@ export default function Portal({ initialView }) {
           </div>
         </div>
 
+        {isRealAdmin && viewAs && (
+          <div className={s.viewAsBar} role="status">
+            <span>Viewing as <strong>{viewAs.name}</strong> ({viewAs.role === 'guest' ? 'public visitor' : viewAs.role}). Anything you change here is saved for real.</span>
+            <div className={s.actionBtns}>
+              <button className={s.miniBtn} onClick={() => setPickAs(true)}>Switch</button>
+              <button className={s.miniBtn} onClick={() => setViewAs(null)}>Exit view</button>
+            </div>
+          </div>
+        )}
+        {pickAs && <ViewAsPicker onPick={(v) => { setViewAs(v); setPickAs(false) }} onClose={() => setPickAs(false)} />}
+
         {/* Route to the right view */}
-        {view === 'guest' && <GuestView />}
+        {(view === 'guest' || (view === 'dashboard' && eff?.role === 'guest')) && <GuestView />}
         {view === 'login' && <PortalLogin onLogin={handleLogin} />}
-        {view === 'dashboard' && session?.role === 'admin' && <AdminView session={session} />}
-        {view === 'dashboard' && session?.role === 'talent' && <TalentView session={session} onUpdate={handleTalentUpdate} />}
-        {view === 'dashboard' && session?.role === 'client' && <ClientView session={session} />}
+        {view === 'dashboard' && eff?.role === 'admin' && <AdminView session={eff} />}
+        {view === 'dashboard' && eff?.role === 'talent' && <TalentView key={eff.profile?.id} session={eff} onUpdate={viewAs ? () => {} : handleTalentUpdate} />}
+        {view === 'dashboard' && eff?.role === 'client' && <ClientView key={eff.profile?.id} session={eff} />}
       </div>
     </section>
+  )
+}
+
+/* ── Admin: pick who to view the portal as ── */
+function ViewAsPicker({ onPick, onClose }) {
+  const [role, setRole] = useState('talent')
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (role === 'guest') { setRows([]); return }
+    const t = setTimeout(async () => {
+      setBusy(true)
+      const term = encodeURIComponent(q.trim())
+      const url = role === 'talent'
+        ? `${SB_URL}/talent?select=id,first_name,last_name,email,location,photo_url,status&order=photo_url.asc.nullslast,first_name.asc&limit=25${q.trim() ? `&or=(first_name.ilike.*${term}*,last_name.ilike.*${term}*,email.ilike.*${term}*)` : '&status=eq.active'}`
+        : `${SB_URL}/clients?select=id,company,company_name,contact_name,email,contact_email&order=created_at.desc&limit=25${q.trim() ? `&or=(company.ilike.*${term}*,company_name.ilike.*${term}*,contact_name.ilike.*${term}*)` : ''}`
+      const d = await fetch(url, { headers: HDR }).then(r => r.json()).catch(() => [])
+      setRows(Array.isArray(d) ? d : [])
+      setBusy(false)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [role, q])
+
+  async function pickTalent(id) {
+    const d = await fetch(`${SB_URL}/talent?id=eq.${id}&select=*`, { headers: HDR }).then(r => r.json()).catch(() => [])
+    if (Array.isArray(d) && d[0]) onPick({ role: 'talent', name: `${d[0].first_name} ${d[0].last_name || ''}`.trim(), email: d[0].email, profile: d[0] })
+  }
+  async function pickClient(id) {
+    const d = await fetch(`${SB_URL}/clients?id=eq.${id}&select=*`, { headers: HDR }).then(r => r.json()).catch(() => [])
+    if (Array.isArray(d) && d[0]) onPick({ role: 'client', name: d[0].company_name || d[0].company || d[0].contact_name || 'Client', email: d[0].email || d[0].contact_email, profile: d[0] })
+  }
+
+  return (
+    <div className={s.viewAsOverlay} onClick={onClose}>
+      <div className={s.viewAsModal} onClick={e => e.stopPropagation()} role="dialog" aria-label="View the portal as">
+        <div className={s.requestHeader}><h3>View the portal as</h3><button className={s.miniBtnGhost} onClick={onClose}>Close</button></div>
+        <div className={s.chipGrid} style={{ margin: '.75rem 0' }}>
+          {[['talent', 'A talent'], ['client', 'A client'], ['guest', 'A public visitor']].map(([k, l]) => (
+            <button key={k} type="button" className={`${s.chip} ${role === k ? s.chipActive : ''}`} onClick={() => { setRole(k); setQ('') }}>{l}</button>
+          ))}
+        </div>
+        {role === 'guest' ? (
+          <div>
+            <p className={s.muted}>See the portal the way someone who is not logged in sees it: the map and public profiles only.</p>
+            <button className="btn btnPrimary" style={{ marginTop: '.75rem' }} onClick={() => onPick({ role: 'guest', name: 'Public visitor' })}>View as a public visitor</button>
+          </div>
+        ) : (
+          <>
+            <input className={s.input} autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={role === 'talent' ? 'Search talent by name or email' : 'Search clients by company or contact'} />
+            <div className={s.viewAsList}>
+              {busy && <p className={s.muted}>Searching...</p>}
+              {!busy && rows.length === 0 && <p className={s.muted}>{role === 'client' ? 'No clients found yet.' : 'No talent found.'}</p>}
+              {rows.map(r => role === 'talent' ? (
+                <button key={r.id} className={s.viewAsRow} onClick={() => pickTalent(r.id)}>
+                  {r.photo_url ? <img src={r.photo_url} alt="" className={s.miniPhoto} /> : <span className={s.miniPhotoEmpty}>{(r.first_name || '?')[0]}</span>}
+                  <span><strong>{r.first_name} {r.last_name || ''}</strong><small>{[r.location, r.email, statusLabel(r.status)].filter(Boolean).join(' · ')}</small></span>
+                </button>
+              ) : (
+                <button key={r.id} className={s.viewAsRow} onClick={() => pickClient(r.id)}>
+                  <span className={s.miniPhotoEmpty}>{(r.company_name || r.company || '?')[0]}</span>
+                  <span><strong>{r.company_name || r.company || 'Client'}</strong><small>{[r.contact_name, r.email || r.contact_email].filter(Boolean).join(' · ')}</small></span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   )
 }

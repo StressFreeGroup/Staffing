@@ -9,7 +9,7 @@ const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type':
 const BUCKET = 'talent-files'
 
 /* Roles Mike staffs most, shown first. Everything else in the positions table follows. */
-export const CORE_ROLES = ['Market Manager', 'Event Manager', 'Team Lead', 'Brand Ambassador', 'Model', 'Educator', 'Conventions / Trade Show Staff', 'Bartender', 'Security', 'Driver', 'Labor', 'DJ', 'Tour Staff']
+export const CORE_ROLES = ['Market Manager', 'Event Manager', 'Team Lead', 'Brand Ambassador', 'Spokesmodel', 'Educator', 'Conventions / Trade Show Staff', 'Bartender', 'Security', 'Driver', 'Labor', 'DJ', 'Tour Staff']
 
 /* Photo categories in display order. Each kind maps to one gallery group. */
 const PHOTO_GROUPS = [
@@ -174,6 +174,8 @@ export default function TalentProfile({
     ['Facebook', link(t.social_facebook, 'https://facebook.com/')],
     ['LinkedIn', link(t.social_linkedin, 'https://linkedin.com/in/')],
     ['X / Twitter', link(t.social_other?.twitter, 'https://x.com/')],
+    ['YouTube', link(t.social_other?.youtube, 'https://youtube.com/')],
+    ['Website', link(t.website, 'https://')],
   ].filter(([, h]) => h)
 
   /* ── editing ── */
