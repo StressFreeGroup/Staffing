@@ -395,8 +395,56 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
   const [saved, setSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [attachments, setAttachments] = useState([])
+  const [uploading, setUploading] = useState(false)
+
+  function loadAttachments() {
+    fetch(`${SB_URL}/attachments?talent_id=eq.${t.id}&select=*&order=created_at.desc`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setAttachments(d) }).catch(() => {})
+  }
+
+  async function uploadFile(file, kind, isPrimary = false) {
+    setUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `${t.id}/${kind}/${Date.now()}.${ext}`
+    // Upload to Supabase Storage
+    await fetch(`${SB_URL}/storage/v1/object/talent-files/${path}`, {
+      method: 'POST', headers: { ...HDR, 'Content-Type': file.type }, body: file,
+    })
+    const url = `${SB_URL}/storage/v1/object/public/talent-files/${path}`
+    // If setting as primary photo, unset any existing primary
+    if (isPrimary) {
+      await fetch(`${SB_URL}/attachments?talent_id=eq.${t.id}&kind=eq.headshot&is_primary=eq.true`, {
+        method: 'PATCH', headers: HDR, body: JSON.stringify({ is_primary: false }),
+      })
+    }
+    // Record in attachments table
+    await fetch(`${SB_URL}/attachments`, {
+      method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' },
+      body: JSON.stringify({ talent_id: t.id, kind, file_name: file.name, storage_path: path, url, mime_type: file.type, size_bytes: file.size, is_primary: isPrimary }),
+    })
+    setUploading(false)
+    loadAttachments()
+  }
+
+  async function deleteAttachment(att) {
+    await fetch(`${SB_URL}/storage/v1/object/talent-files/${att.storage_path}`, { method: 'DELETE', headers: HDR })
+    await fetch(`${SB_URL}/attachments?id=eq.${att.id}`, { method: 'DELETE', headers: HDR })
+    loadAttachments()
+  }
+
+  async function setPrimaryPhoto(att) {
+    await fetch(`${SB_URL}/attachments?talent_id=eq.${t.id}&kind=eq.headshot&is_primary=eq.true`, {
+      method: 'PATCH', headers: HDR, body: JSON.stringify({ is_primary: false }),
+    })
+    await fetch(`${SB_URL}/attachments?id=eq.${att.id}`, {
+      method: 'PATCH', headers: HDR, body: JSON.stringify({ is_primary: true }),
+    })
+    loadAttachments()
+  }
 
   useEffect(() => {
+    loadAttachments()
     Promise.all([
       fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
@@ -547,6 +595,81 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
       )}
       <div className={s.field} style={{ marginTop: '.75rem' }}><label>Bio (public)</label><textarea className={s.input} value={form.bio} onChange={e => set('bio', e.target.value)} rows={3} /></div>
       <div className={s.field}><label>Admin Notes (internal only)</label><textarea className={s.input} value={form.admin_notes} onChange={e => set('admin_notes', e.target.value)} rows={2} /></div>
+
+      {/* Photos Section */}
+      <div style={{ marginTop: '1.25rem', paddingTop: '.75rem', borderTop: '1px solid var(--line, #eee)' }}>
+        <h4 className={s.sectionHead}>Photos</h4>
+        {(() => {
+          const photos = attachments.filter(a => a.kind === 'headshot' || a.kind === 'full_body' || a.kind === 'photo')
+          const primary = photos.find(p => p.is_primary)
+          const others = photos.filter(p => !p.is_primary)
+          return (
+            <>
+              <div className={s.photoRow}>
+                <div className={s.primaryPhoto}>
+                  <span className={s.photoLabel}>Primary Photo</span>
+                  {primary ? (
+                    <div className={s.photoThumb}>
+                      <img src={primary.url} alt="Primary" />
+                      <button className={s.photoRemove} onClick={() => deleteAttachment(primary)} title="Remove">x</button>
+                    </div>
+                  ) : <span className={s.photoEmpty}>No primary photo</span>}
+                  <label className={s.uploadBtn}>
+                    {uploading ? 'Uploading...' : 'Upload Primary'}
+                    <input type="file" accept="image/*" hidden onChange={e => e.target.files[0] && uploadFile(e.target.files[0], 'headshot', true)} />
+                  </label>
+                </div>
+                <div className={s.additionalPhotos}>
+                  <span className={s.photoLabel}>Additional Photos</span>
+                  <div className={s.photoGrid}>
+                    {others.map(p => (
+                      <div key={p.id} className={s.photoThumb}>
+                        <img src={p.url} alt={p.file_name} />
+                        <div className={s.photoActions}>
+                          <button className={s.photoBtn} onClick={() => setPrimaryPhoto(p)} title="Set as primary">Set Primary</button>
+                          <button className={s.photoRemove} onClick={() => deleteAttachment(p)} title="Remove">x</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <label className={s.uploadBtn}>
+                    {uploading ? 'Uploading...' : 'Add Photo'}
+                    <input type="file" accept="image/*" hidden onChange={e => e.target.files[0] && uploadFile(e.target.files[0], 'headshot', false)} />
+                  </label>
+                </div>
+              </div>
+            </>
+          )
+        })()}
+      </div>
+
+      {/* Documents Section */}
+      <div style={{ marginTop: '1.25rem', paddingTop: '.75rem', borderTop: '1px solid var(--line, #eee)' }}>
+        <h4 className={s.sectionHead}>Documents</h4>
+        {['resume', 'w9', 'drivers_license', 'certification'].map(docKind => {
+          const docs = attachments.filter(a => a.kind === docKind)
+          const labels = { resume: 'Resume', w9: 'W-9', drivers_license: "Driver's License", certification: 'Certifications' }
+          return (
+            <div key={docKind} className={s.docRow}>
+              <span className={s.docLabel}>{labels[docKind]}</span>
+              <div className={s.docFiles}>
+                {docs.map(d => (
+                  <span key={d.id} className={s.docFile}>
+                    <a href={d.url} target="_blank" rel="noopener noreferrer">{d.file_name}</a>
+                    <button className={s.photoRemove} onClick={() => deleteAttachment(d)} title="Remove">x</button>
+                  </span>
+                ))}
+                {docs.length === 0 && <span className={s.muted} style={{ fontSize: '.8rem' }}>None uploaded</span>}
+              </div>
+              <label className={s.uploadBtn} style={{ fontSize: '.72rem' }}>
+                Upload
+                <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" hidden onChange={e => e.target.files[0] && uploadFile(e.target.files[0], docKind)} />
+              </label>
+            </div>
+          )
+        })}
+      </div>
+
       <div className={s.detailActions}>
         <button className="btn btnPrimary" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
         <button className={s.miniBtnGhost} onClick={onClose}>Cancel</button>
@@ -1022,10 +1145,21 @@ function AdminReports() {
 
 /* ── Report Creation Forms ── */
 function RecapForm({ campaigns, onSubmit }) {
-  const [f, setF] = useState({ campaign_id: '', date: '', market: '', attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '', photos: '' })
+  const [f, setF] = useState({ campaign_id: '', date: '', market: '', attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+  const [recapPhotos, setRecapPhotos] = useState([])
+  const [photoUploading, setPhotoUploading] = useState(false)
   function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
+  async function uploadRecapPhoto(file) {
+    setPhotoUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `recaps/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`
+    await fetch(`${SB_URL}/storage/v1/object/talent-files/${path}`, { method: 'POST', headers: { ...HDR, 'Content-Type': file.type }, body: file })
+    const url = `${SB_URL}/storage/v1/object/public/talent-files/${path}`
+    setRecapPhotos(prev => [...prev, { url, name: file.name, path }])
+    setPhotoUploading(false)
+  }
   return (
-    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'recap', title: `Recap: ${f.market || 'Event'} ${f.date}`, status: 'submitted', content: { ...f, attendance: +f.attendance || 0, impressions: +f.impressions || 0, samples: +f.samples || 0, interactions: +f.interactions || 0, leads: +f.leads || 0, photos: +f.photos || 0 } }) }}>
+    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'recap', title: `Recap: ${f.market || 'Event'} ${f.date}`, status: 'submitted', content: { ...f, attendance: +f.attendance || 0, impressions: +f.impressions || 0, samples: +f.samples || 0, interactions: +f.interactions || 0, leads: +f.leads || 0, photo_urls: recapPhotos.map(p => p.url), photo_count: recapPhotos.length } }) }}>
       <h4>Event Recap</h4>
       <div className={s.formRow}>
         <div className={s.field}><label>Campaign</label>
@@ -1046,11 +1180,22 @@ function RecapForm({ campaigns, onSubmit }) {
         <div className={s.field}><label>Interactions</label><input className={s.input} type="number" value={f.interactions} onChange={e => set('interactions', e.target.value)} /></div>
         <div className={s.field}><label>Leads Captured</label><input className={s.input} type="number" value={f.leads} onChange={e => set('leads', e.target.value)} /></div>
       </div>
-      <div className={s.formRow}>
-        <div className={s.field}><label>Photos Taken</label><input className={s.input} type="number" value={f.photos} onChange={e => set('photos', e.target.value)} /></div>
-        <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={f.weather} onChange={e => set('weather', e.target.value)} placeholder="Sunny, 75F, high traffic" /></div>
-      </div>
+      <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={f.weather} onChange={e => set('weather', e.target.value)} placeholder="Sunny, 75F, high traffic" /></div>
       <div className={s.field}><label>Consumer Feedback / Notes</label><textarea className={s.input} value={f.feedback} onChange={e => set('feedback', e.target.value)} rows={3} placeholder="What did consumers say? Reactions, questions, objections, notable moments." /></div>
+      <div className={s.field}>
+        <label>Event Photos</label>
+        <div className={s.photoGrid}>
+          {recapPhotos.map((p, i) => (
+            <div key={i} className={s.photoThumb}><img src={p.url} alt={p.name} />
+              <button className={s.photoRemove} onClick={() => setRecapPhotos(prev => prev.filter((_, j) => j !== i))} type="button">x</button>
+            </div>
+          ))}
+        </div>
+        <label className={s.uploadBtn} style={{ marginTop: '.5rem' }}>
+          {photoUploading ? 'Uploading...' : `Upload Photos (${recapPhotos.length} added)`}
+          <input type="file" accept="image/*" multiple hidden onChange={e => { for (const file of e.target.files) uploadRecapPhoto(file) }} />
+        </label>
+      </div>
       <button type="submit" className="btn btnPrimary">Submit Recap</button>
     </form>
   )
@@ -1170,9 +1315,16 @@ function RecapDisplay({ data }) {
       {data.samples > 0 && <div><strong>Samples:</strong> {data.samples.toLocaleString()}</div>}
       {data.interactions > 0 && <div><strong>Interactions:</strong> {data.interactions.toLocaleString()}</div>}
       {data.leads > 0 && <div><strong>Leads:</strong> {data.leads.toLocaleString()}</div>}
-      {data.photos > 0 && <div><strong>Photos:</strong> {data.photos}</div>}
       {data.weather && <div><strong>Conditions:</strong> {data.weather}</div>}
       {data.feedback && <div style={{ gridColumn: '1 / -1' }}><strong>Feedback:</strong> {data.feedback}</div>}
+      {data.photo_urls?.length > 0 && (
+        <div style={{ gridColumn: '1 / -1', marginTop: '.5rem' }}>
+          <strong>Photos ({data.photo_urls.length}):</strong>
+          <div className={s.photoGrid} style={{ marginTop: '.35rem' }}>
+            {data.photo_urls.map((url, i) => <div key={i} className={s.photoThumb}><a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={`Event photo ${i + 1}`} /></a></div>)}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1286,8 +1438,20 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
   const [openShifts, setOpenShifts] = useState([])
   const [recapShift, setRecapShift] = useState(null)
   const [recapForm, setRecapForm] = useState({ attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+  const [recapPhotos, setRecapPhotos] = useState([])
+  const [photoUploading, setPhotoUploading] = useState(false)
   const [recapSaved, setRecapSaved] = useState(false)
   const [requesting, setRequesting] = useState(null)
+
+  async function uploadRecapPhoto(file) {
+    setPhotoUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `recaps/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`
+    await fetch(`${SB_URL}/storage/v1/object/talent-files/${path}`, { method: 'POST', headers: { ...HDR, 'Content-Type': file.type }, body: file })
+    const url = `${SB_URL}/storage/v1/object/public/talent-files/${path}`
+    setRecapPhotos(prev => [...prev, { url, name: file.name }])
+    setPhotoUploading(false)
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined' || !marketId) return
@@ -1324,12 +1488,15 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
           leads: +recapForm.leads || 0,
           feedback: recapForm.feedback,
           weather: recapForm.weather,
+          photo_urls: recapPhotos.map(p => p.url),
+          photo_count: recapPhotos.length,
         },
       }),
     })
     setRecapSaved(true)
     setTimeout(() => { setRecapSaved(false); setRecapShift(null) }, 2500)
     setRecapForm({ attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+    setRecapPhotos([])
   }
 
   const upcoming = myShifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
@@ -1437,6 +1604,20 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
             </div>
             <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={recapForm.weather} onChange={e => setRecapForm(f => ({ ...f, weather: e.target.value }))} placeholder="Sunny, 75F, high traffic" /></div>
             <div className={s.field}><label>Consumer Feedback / Notes</label><textarea className={s.input} value={recapForm.feedback} onChange={e => setRecapForm(f => ({ ...f, feedback: e.target.value }))} rows={3} placeholder="What did consumers say? Reactions, notable moments." /></div>
+            <div className={s.field}>
+              <label>Event Photos</label>
+              <div className={s.photoGrid}>
+                {recapPhotos.map((p, i) => (
+                  <div key={i} className={s.photoThumb}><img src={p.url} alt={p.name} />
+                    <button className={s.photoRemove} onClick={() => setRecapPhotos(prev => prev.filter((_, j) => j !== i))} type="button">x</button>
+                  </div>
+                ))}
+              </div>
+              <label className={s.uploadBtn} style={{ marginTop: '.5rem' }}>
+                {photoUploading ? 'Uploading...' : `Upload Photos (${recapPhotos.length} added)`}
+                <input type="file" accept="image/*" multiple hidden onChange={e => { for (const file of e.target.files) uploadRecapPhoto(file) }} />
+              </label>
+            </div>
             <div className={s.actionBtns}>
               <button type="submit" className="btn btnPrimary">Submit Recap</button>
               <button type="button" className={s.miniBtnGhost} onClick={() => setRecapShift(null)}>Cancel</button>

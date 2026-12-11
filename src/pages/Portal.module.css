@@ -76,6 +76,28 @@ textarea.input { resize: vertical; }
 .inlineInput { padding: .25rem .4rem; border: 1px solid var(--line, #ccc); border-radius: 4px; font-size: .82rem; width: 100%; background: #fff; }
 .inlineInput:focus { outline: none; border-color: var(--purple, #6c3fa0); }
 
+/* ── Photo & Document Upload ── */
+.sectionHead { font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--purple, #6c3fa0); margin: .5rem 0; }
+.photoRow { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.primaryPhoto { flex: 0 0 160px; }
+.additionalPhotos { flex: 1; min-width: 200px; }
+.photoLabel { font-size: .72rem; font-weight: 600; text-transform: uppercase; color: var(--muted, #888); display: block; margin-bottom: .35rem; }
+.photoGrid { display: flex; gap: .5rem; flex-wrap: wrap; }
+.photoThumb { position: relative; width: 80px; height: 80px; border-radius: 6px; overflow: hidden; background: var(--bg-alt, #f5f5f5); }
+.photoThumb img { width: 100%; height: 100%; object-fit: cover; }
+.photoRemove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; border: none; font-size: .65rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.photoActions { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.55); display: flex; gap: 2px; }
+.photoBtn { flex: 1; background: none; border: none; color: #fff; font-size: .55rem; padding: 2px; cursor: pointer; }
+.photoEmpty { font-size: .82rem; color: var(--muted, #aaa); display: block; padding: 1rem 0; }
+.uploadBtn { display: inline-block; padding: .3rem .7rem; border: 1px dashed var(--purple, #6c3fa0); border-radius: 6px; color: var(--purple, #6c3fa0); font-size: .78rem; font-weight: 600; cursor: pointer; margin-top: .35rem; text-align: center; }
+.uploadBtn:hover { background: var(--purple, #6c3fa0); color: #fff; border-style: solid; }
+.docRow { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid var(--line, #eee); }
+.docLabel { font-size: .82rem; font-weight: 600; min-width: 120px; }
+.docFiles { flex: 1; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.docFile { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .5rem; background: var(--bg-alt, #f5f5f5); border-radius: 4px; font-size: .78rem; }
+.docFile a { color: var(--purple, #6c3fa0); text-decoration: none; }
+.docFile a:hover { text-decoration: underline; }
+
 /* ── Badges ── */
 .badge { padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; display: inline-block; }
 .b_new, .b_pending { background: #fef3cd; color: #856404; }
