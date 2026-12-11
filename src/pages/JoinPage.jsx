@@ -7,7 +7,7 @@ const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type':
 
 const SKILLS = [
   'Brand Ambassador', 'Promotional Model', 'Product Sampling', 'Event Staff',
-  'Bartender', 'Server', 'Barista', 'Trade Show Rep',
+  'Bartender', 'Server', 'Barista', 'Conventions / Trade Show Staff',
   'Street Team', 'Festival Staff', 'Emcee / Host', 'Demo Specialist',
   'Merchandiser', 'Field Manager', 'Team Lead', 'Photographer',
   'Videographer', 'Setup / Teardown', 'Warehouse', 'Driver',
@@ -115,8 +115,8 @@ export default function JoinPage() {
         certifications: form.skills.length ? form.skills : null,
         source: ['Stress Free Group'],
         source_detail: ['SFS-JOIN'],
-        status: 'new',
-        tier: 'unvetted',
+        status: 'pending',
+        available_travel: form.travel ? true : null,
       }
 
       const res = await fetch(`${SB_URL}/talent`, {
