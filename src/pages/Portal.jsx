@@ -15,8 +15,10 @@ async function sbCount(table, filter = '') {
   return parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
 }
 
+const STATUS_LABEL = { do_not_hire: 'DNH', all_star: 'All Star' }
+function statusLabel(v) { return STATUS_LABEL[v] || v }
 function Badge({ status }) {
-  return <span className={`${s.badge} ${s['b_' + (status || 'new')]}`}>{status || 'new'}</span>
+  return <span className={`${s.badge} ${s['b_' + (status || 'new')]}`}>{statusLabel(status || 'new')}</span>
 }
 
 /* ─────────────────── Unified Login ─────────────────── */
@@ -274,7 +276,7 @@ function AdminTalent() {
         </select>
         <select className={s.input} value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}>
           <option value="">All Status</option>
-          {['pending', 'active', 'inactive', 'do_not_hire'].map(st => <option key={st}>{st}</option>)}
+          {['pending', 'active', 'inactive', 'do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
         </select>
         <select className={s.input} value={filters.source} onChange={e => setFilters(f => ({ ...f, source: e.target.value }))}>
           <option value="">All Sources</option>
@@ -324,7 +326,7 @@ function AdminTalent() {
                   {marketList.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select></td>
                 <td><select className={s.inlineInput} value={editRow.status} onChange={e => setEditRow(r => ({ ...r, status: e.target.value }))}>
-                  {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st}>{st}</option>)}
+                  {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
                 </select></td>
                 <td><select className={s.inlineInput} value={editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))}>
                   <option value="">—</option>
@@ -345,7 +347,7 @@ function AdminTalent() {
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
                 <td><Badge status={t.status} /></td>
-                <td>{t.tier === 'all_star' ? <span className={s.allStarLabel}>All Star</span> : (t.tier || '—')}</td>
+                <td>{t.tier === 'all_star' ? <span className={s.allStarLabel}>All Star</span> : (t.tier ? statusLabel(t.tier) : '—')}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
@@ -481,7 +483,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
         </div>
         <div className={s.field}><label>Status</label>
           <select className={s.input} value={form.status} onChange={e => set('status', e.target.value)}>
-            {['pending', 'active', 'inactive', 'published', 'do_not_hire'].map(st => <option key={st}>{st}</option>)}
+            {['pending', 'active', 'inactive', 'published', 'do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
           </select>
         </div>
         <div className={s.field}><label>Tier</label>
