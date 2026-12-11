@@ -203,7 +203,7 @@ export default function TalentProfile({
       available_travel: form.available_travel ?? null,
       height: form.height || null, weight: form.weight || null, hair_color: form.hair_color || null, eye_color: form.eye_color || null,
       visible_tattoos: form.visible_tattoos ?? null, visible_piercings: form.visible_piercings ?? null, has_vehicle: form.has_vehicle ?? null, vehicle_type: form.has_vehicle ? (form.vehicle_type || null) : null, vehicle_insured: form.has_vehicle ? (form.vehicle_insured ?? null) : null, social_facebook: form.social_facebook || null, social_linkedin: form.social_linkedin || null, shirt_size: form.shirt_size || null, pant_size: form.pant_size || null, shoe_size: form.shoe_size || null,
-      bio: form.bio || null, social_instagram: form.social_instagram || null, social_tiktok: form.social_tiktok || null,
+      bio: form.bio || null, ...((form.bio || '') !== (t.bio || '') ? { bio_draft: false } : {}), social_instagram: form.social_instagram || null, social_tiktok: form.social_tiktok || null,
       phone: form.phone || null, language_skills: langClean, languages: langClean.map((l) => l.language),
       updated_at: new Date().toISOString(),
     }
@@ -410,6 +410,13 @@ export default function TalentProfile({
           ) : (
             <>
               {t.bio && <p className={s.bio}>{t.bio}</p>}
+              {t.bio && t.bio_draft && canEdit && (
+                <p className={s.draftNote}>
+                  {mode === 'self'
+                    ? 'This is a starter bio we wrote from your profile details. Edit it to put it in your own words.'
+                    : 'Starter bio drafted from profile data. It updates to the talent’s own words when they edit it.'}
+                </p>
+              )}
 
               {(canEdit || roles.length > 0) && <div className={s.panel}>
                 <h3>Roles</h3>

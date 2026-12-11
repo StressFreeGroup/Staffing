@@ -20,6 +20,7 @@ export function resolve(path) {
   if (p === '/talent') return { type: 'portal-unified' }
   if (p === '/admin') return { type: 'portal-unified' }
   if (p === '/join') return { type: 'join' }
+  if (p === '/update') return { type: 'update' }
   return { type: '404' }
 }
 

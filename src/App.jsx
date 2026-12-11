@@ -8,6 +8,7 @@ import WorkPage from './pages/WorkPage'
 import PortalPage from './pages/PortalPage'
 import Portal from './pages/Portal'
 import JoinPage from './pages/JoinPage'
+import UpdateProfile from './pages/UpdateProfile'
 import NotFound from './pages/NotFound'
 import { resolve } from './site'
 
@@ -34,6 +35,7 @@ export default function App({ path = '/' }) {
         {route.type === 'portal' && <PortalPage portal={route.portal} />}
         {route.type === 'portal-unified' && <Portal />}
         {route.type === 'join' && <JoinPage />}
+        {route.type === 'update' && <UpdateProfile />}
         {route.type === '404' && <NotFound />}
       </main>
       <Footer />

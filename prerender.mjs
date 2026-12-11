@@ -76,6 +76,10 @@ function head(route, p) {
     desc = 'Browse Stress Free Staffing talent by market on a live nationwide coverage map. Brand ambassadors, spokesmodels, trade show staff, event managers and more. Log in for client, talent and admin tools.'
     image = `${SITE}/og/portal-map.jpg`
     graph = [{ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description: desc, isPartOf: { '@id': `${SITE}/#website` } }]
+  } else if (route.type === 'update') {
+    title = 'Update Your Profile | Stress Free Staffing'
+    desc = 'Confirm your city and update your Stress Free Staffing talent profile for 2027.'
+    image = `${SITE}/og/portal-map.jpg`
   } else if (route.type === 'join') {
     title = 'Join the Talent Network | Stress Free Staffing'
     desc = 'Apply to work events, sampling programs, trade shows and tours with Stress Free Staffing. Brand ambassadors, spokesmodels, event staff and managers nationwide.'
@@ -91,7 +95,7 @@ function head(route, p) {
   const tags = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}" />`,
-    route.type === '404' ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`,
+    (route.type === '404' || route.type === 'update') ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="${type}" />`,
     '<meta property="og:site_name" content="Stress Free Staffing &amp; Events" />',
     '<meta property="og:locale" content="en_US" />',
@@ -124,6 +128,7 @@ function write(p, file) {
 
 for (const p of routes) write(p, p === '/' ? 'index.html' : `${p.slice(1)}.html`)
 write('/404', '404.html')
+write('/update', 'update.html')
 
 // sitemap.xml with image entries
 const urlEntry = (p) => {
