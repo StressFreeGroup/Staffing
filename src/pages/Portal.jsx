@@ -237,7 +237,16 @@ function AdminTalent() {
   }
   async function saveEdit(e) {
     if (e) e.stopPropagation()
-    await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(editRow) })
+    const patch = {
+      first_name: editRow.first_name || null,
+      last_name: editRow.last_name || null,
+      email: editRow.email || null,
+      phone: editRow.phone || null,
+      status: editRow.status || 'pending',
+      tier: editRow.tier || null,
+      market_id: editRow.market_id ? parseInt(editRow.market_id) : null,
+    }
+    await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(patch) })
     setEditingId(null)
     search(page)
   }
