@@ -9,7 +9,7 @@ const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type':
 const BUCKET = 'talent-files'
 
 /* Roles Mike staffs most, shown first. Everything else in the positions table follows. */
-export const CORE_ROLES = ['Market Manager', 'Event Manager', 'Team Lead', 'Model', 'Brand Ambassador', 'Labor', 'Driver', 'DJ', 'Tour Staff']
+export const CORE_ROLES = ['Market Manager', 'Event Manager', 'Team Lead', 'Brand Ambassador', 'Model', 'Educator', 'Conventions / Trade Show Staff', 'Bartender', 'Security', 'Driver', 'Labor', 'DJ', 'Tour Staff']
 
 /* Photo categories in display order. Each kind maps to one gallery group. */
 const PHOTO_GROUPS = [

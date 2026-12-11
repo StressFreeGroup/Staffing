@@ -7,7 +7,7 @@ const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
 const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json'
-const ROLES = [...CORE_ROLES, 'Promotional Model', 'Sampling / Demo Specialist', 'Event Staff', 'Street Team', 'Trade Show Rep', 'Emcee / Host', 'Bartender', 'Field Manager']
+const ROLES = [...CORE_ROLES, 'Promotional Model', 'Sampling / Demo Specialist', 'Event Staff', 'Street Team', 'Emcee / Host', 'Field Manager']
 const REGION_ORDER = ['West', 'Midwest', 'South', 'Southeast', 'Northeast', 'Canada']
 const COLS = 'id,first_name,last_name,location,market_id,certifications,languages,bio,tier,status,photo_url,photo_full_url,admin_only,is_all_star'
 
