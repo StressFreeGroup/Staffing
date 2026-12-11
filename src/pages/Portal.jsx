@@ -19,7 +19,7 @@ async function sbCount(table, filter = '') {
   return parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
 }
 
-const STATUS_LABEL = { do_not_hire: 'DNH', all_star: 'All Star' }
+const STATUS_LABEL = { do_not_hire: 'DNH', all_star: 'All Star', declined: 'Removal requested' }
 function statusLabel(v) { return STATUS_LABEL[v] || v }
 function Badge({ status }) {
   return <span className={`${s.badge} ${s['b_' + (status || 'new')]}`}>{statusLabel(status || 'new')}</span>
@@ -179,11 +179,22 @@ function AdminOverview() {
   )
 }
 
+const LIVE = 'status=not.in.(inactive,declined)'
+const ATTENTION = [
+  { key: 'no_last', label: 'Missing last name', hint: 'Hard to verify or match', q: `last_name=is.null&${LIVE}` },
+  { key: 'no_email', label: 'Missing email', hint: 'Cannot be emailed or invited', q: `email=is.null&${LIVE}` },
+  { key: 'no_market', label: 'No city or market', hint: 'Not on the coverage map', q: `market_id=is.null&${LIVE}` },
+  { key: 'no_photo', label: 'No photo', hint: 'Cannot be shown to clients', q: `photo_url=is.null&${LIVE}` },
+  { key: 'removal', label: 'Removal requested', hint: 'Asked to be taken off the list', q: 'status=eq.declined' },
+]
+
 function AdminTalent() {
   const [talent, setTalent] = useState([])
   const [markets, setMarkets] = useState({})
   const [marketList, setMarketList] = useState([])
   const [filters, setFilters] = useState({ search: '', market_id: '', status: '', source: '', showHidden: false })
+  const [attention, setAttention] = useState('')
+  const [attnCounts, setAttnCounts] = useState({})
   const [colFilters, setColFilters] = useState({ name: '', email: '', phone: '', tier: '' })
   const [sort, setSort] = useState({ col: 'created_at', dir: 'desc' })
   const [page, setPage] = useState(0)
@@ -212,7 +223,16 @@ function AdminTalent() {
     const dbCol = SORT_MAP[col] || col
     setSort(prev => prev.col === dbCol ? { col: dbCol, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { col: dbCol, dir: 'asc' })
   }
-  useEffect(() => { search(0) }, [sort])
+  useEffect(() => { search(0) }, [sort, attention])
+  async function loadAttnCounts() {
+    const out = {}
+    await Promise.all(ATTENTION.map(async a => {
+      const r = await fetch(`${SB_URL}/talent?select=id&admin_only=not.eq.true&${a.q}`, { headers: { ...HDR, Prefer: 'count=exact', Range: '0-0' } })
+      out[a.key] = parseInt(r.headers.get('content-range')?.split('/')[1] || '0', 10)
+    }))
+    setAttnCounts(out)
+  }
+  useEffect(() => { loadAttnCounts() }, [])
 
   async function search(pg = 0) {
     let url = `${SB_URL}/talent?select=*&order=${sort.col}.${sort.dir}`
@@ -220,6 +240,8 @@ function AdminTalent() {
     if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*,email.ilike.*${encodeURIComponent(filters.search)}*)`
     if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
     if (filters.status) url += `&status=eq.${filters.status}`
+    const att = ATTENTION.find(a => a.key === attention)
+    if (att) url += `&${att.q}`
     if (filters.source) url += `&source=cs.{${encodeURIComponent(filters.source)}}`
     if (colFilters.name) url += `&or=(first_name.ilike.*${encodeURIComponent(colFilters.name)}*,last_name.ilike.*${encodeURIComponent(colFilters.name)}*)`
     if (colFilters.email) url += `&email=ilike.*${encodeURIComponent(colFilters.email)}*`
@@ -315,6 +337,22 @@ function AdminTalent() {
       {profileId && <TalentProfile talentId={profileId} mode="admin" markets={marketList} onClose={() => { setProfileId(null); search(page) }} onOpenAdminTools={(tt) => { setProfileId(null); openDetail(tt) }} />}
       {selected && <TalentDetailPanel talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onDelete={deleteTalent} onClose={() => setSelected(null)} />}
 
+      <div className={s.attnWrap}>
+        <div className={s.attnHead}>
+          <h3>Requires attention</h3>
+          {attention && <button className={s.miniBtnGhost} onClick={() => setAttention('')}>Show all talent</button>}
+        </div>
+        <div className={s.attnGrid}>
+          {ATTENTION.map(a => (
+            <button key={a.key} type="button" className={`${s.attnCard} ${attention === a.key ? s.attnOn : ''}`} onClick={() => setAttention(attention === a.key ? '' : a.key)}>
+              <strong>{attnCounts[a.key] ?? '…'}</strong>
+              <span className={s.attnLabel}>{a.label}</span>
+              <span className={s.attnHint}>{a.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <form onSubmit={e => { e.preventDefault(); search(0) }} className={s.filterBar}>
         <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search name or email" />
         <select className={s.input} value={filters.market_id} onChange={e => setFilters(f => ({ ...f, market_id: e.target.value }))}>
@@ -323,7 +361,7 @@ function AdminTalent() {
         </select>
         <select className={s.input} value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}>
           <option value="">All Status</option>
-          {['pending', 'active', 'inactive', 'do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
+          {['pending', 'active', 'inactive', 'declined', 'do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
         </select>
         <select className={s.input} value={filters.source} onChange={e => setFilters(f => ({ ...f, source: e.target.value }))}>
           <option value="">All Sources</option>
@@ -374,7 +412,7 @@ function AdminTalent() {
                   {marketList.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
                 </select></td>
                 <td><select className={s.inlineInput} value={editRow.status} onChange={e => setEditRow(r => ({ ...r, status: e.target.value }))}>
-                  {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
+                  {['pending','active','inactive','published','declined','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
                 </select></td>
                 <td>
                   <select className={s.inlineInput} value={editRow.tier === 'all_star' ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ marginBottom: '.25rem' }}>

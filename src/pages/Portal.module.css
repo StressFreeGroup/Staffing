@@ -305,3 +305,18 @@ textarea.input { resize: vertical; }
 .viewAsRow:hover { border-color: var(--purple, #6c3fa0); background: #faf8fc; }
 .viewAsRow span { display: flex; flex-direction: column; min-width: 0; }
 .viewAsRow small { font-size: .78rem; color: var(--muted, #6b6680); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Requires attention */
+.attnWrap { margin-bottom: 1.25rem; }
+.attnHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.attnHead h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--purple, #48025c); font-weight: 800; }
+.attnGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+.attnCard { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .85rem 1rem; border-radius: 12px; background: #faf7fc; border: 1px solid #ece4f1; cursor: pointer; text-align: left; font: inherit; color: #3d3446; transition: background .15s, border-color .15s; }
+.attnCard:hover { background: #f3ecf8; border-color: #d9c8e4; }
+.attnCard strong { font-size: 1.35rem; color: var(--purple, #48025c); line-height: 1.1; }
+.attnLabel { font-size: .85rem; font-weight: 700; }
+.attnHint { font-size: .75rem; color: #7a7183; }
+.attnOn, .attnOn:hover { background: var(--purple, #48025c); border-color: var(--purple, #48025c); }
+.attnOn strong, .attnOn .attnLabel, .attnOn .attnHint { color: #fff; }
+.b_declined { background: #fff4e5; color: #a15c00; }
+@media (max-width: 900px) { .attnGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

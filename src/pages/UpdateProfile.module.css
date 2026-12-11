@@ -34,3 +34,6 @@ textarea.input { resize: vertical; line-height: 1.55; }
   .card { padding: 1.6rem 1.25rem; }
   .grid2 { grid-template-columns: 1fr; }
 }
+
+.lookup { display: grid; grid-template-columns: 1fr auto; gap: .7rem; }
+@media (max-width: 640px) { .lookup { grid-template-columns: 1fr; } }

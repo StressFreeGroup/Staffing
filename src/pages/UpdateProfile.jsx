@@ -20,6 +20,15 @@ export default function UpdateProfile() {
   const [roles, setRoles] = useState([])
   const [photo, setPhoto] = useState(null)
   const [err, setErr] = useState('')
+  const [lookupEmail, setLookupEmail] = useState('')
+
+  async function lookup(e) {
+    e.preventDefault(); setErr('')
+    const em = lookupEmail.trim().toLowerCase()
+    const rows = await get(`${SB_URL}/talent?email=ilike.${encodeURIComponent(em)}&select=id&limit=1`)
+    if (rows?.[0]?.id) window.location.href = `/update?t=${rows[0].id}`
+    else setErr("We couldn't find that email. Try another address you may have used, or join below.")
+  }
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
@@ -61,7 +70,7 @@ export default function UpdateProfile() {
         social_instagram: f.instagram.trim() || null, social_tiktok: f.tiktok.trim() || null, social_linkedin: f.linkedin.trim() || null,
         social_facebook: f.facebook.trim() || null, website: f.website.trim() || null,
         social_other: { ...(t.social_other || {}), ...(f.youtube.trim() ? { youtube: f.youtube.trim() } : {}) },
-        status: t.status === 'inactive' ? 'pending' : t.status,
+        status: ['inactive', 'declined'].includes(t.status) ? 'pending' : t.status, ...(t.status === 'declined' ? { removal_requested_at: null } : {}),
         updated_at: new Date().toISOString(),
       }
       const r = await fetch(`${SB_URL}/talent?id=eq.${t.id}`, { method: 'PATCH', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify(body) })
@@ -91,7 +100,11 @@ export default function UpdateProfile() {
 
   async function optOut() {
     setState('saving')
-    await fetch(`${SB_URL}/talent?id=eq.${t.id}`, { method: 'PATCH', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'inactive', updated_at: new Date().toISOString() }) })
+    const now = new Date()
+    const cur = await get(`${SB_URL}/talent?id=eq.${t.id}&select=admin_notes`)
+    const prev = cur?.[0]?.admin_notes
+    const note = `Staff requested removal via the 2027 email link on ${now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. Do not contact for staffing.`
+    await fetch(`${SB_URL}/talent?id=eq.${t.id}`, { method: 'PATCH', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'declined', removal_requested_at: now.toISOString(), admin_notes: prev ? `${prev}\n${note}` : note, updated_at: now.toISOString() }) })
     await fetch(`${SB_URL}/activity_log`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify({ action: 'talent_opt_out', entity_type: 'talent', entity_id: t.id, details: { via: 'email-2027-confirm-city' } }) }).catch(() => {})
     setState('removed')
   }
@@ -99,9 +112,15 @@ export default function UpdateProfile() {
   if (state === 'loading') return <section className={s.section}><div className={s.card}><p className={s.muted}>Loading your profile…</p></div></section>
   if (state === 'invalid') return (
     <section className={s.section}><div className={s.card}>
-      <h1 className={s.h1}>This link isn't working</h1>
-      <p className={s.lede}>It may have been copied incompletely. Open the link straight from your email, or join fresh below.</p>
-      <a className={s.btn} href="/join">Join the talent network</a>
+      <p className={s.eyebrow}>Stress Free Staffing · 2027 roster</p>
+      <h1 className={s.h1}>Find your profile</h1>
+      <p className={s.lede}>Enter the email address you used with us and we'll open your profile.</p>
+      <form className={s.lookup} onSubmit={lookup}>
+        <input className={s.input} type="email" required value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} placeholder="you@email.com" />
+        <button className={s.btn} type="submit">Find my profile</button>
+      </form>
+      {err && <p className={s.err}>{err}</p>}
+      <p className={s.fine}>New here? <a href="/join">Join the talent network</a></p>
     </div></section>
   )
   if (state === 'removed') return (
