@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import s from './Portal.module.css'
+import TalentBrowse from './TalentBrowse'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
@@ -105,10 +106,11 @@ function PortalLogin({ onLogin }) {
 }
 
 /* ─────────────────── ADMIN DASHBOARD ─────────────────── */
-function AdminView() {
+function AdminView({ session }) {
   const [tab, setTab] = useState('overview')
   const tabs = [
     ['overview', 'Overview'],
+    ['browse', 'Talent Map'],
     ['talent', 'Talent'],
     ['clients', 'Clients'],
     ['requests', 'Requests'],
@@ -125,6 +127,7 @@ function AdminView() {
         ))}
       </div>
       {tab === 'overview' && <AdminOverview />}
+      {tab === 'browse' && <TalentBrowse session={session} />}
       {tab === 'talent' && <AdminTalent />}
       {tab === 'clients' && <AdminClients />}
       {tab === 'requests' && <AdminRequests />}
@@ -1924,7 +1927,7 @@ function ClientView({ session }) {
       fetch(`${SB_URL}/campaigns?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/staffing_requests?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/reports?client_id=eq.${c.id}&select=*&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
-      fetch(`${SB_URL}/shortlists?client_id=eq.${c.id}&select=*,talent:talent_id(first_name,last_name,email,location,certifications,tier)&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/shortlists?client_id=eq.${c.id}&select=*,talent:talent_id(first_name,last_name,location,certifications,tier,photo_url),campaign:campaign_id(name),market:market_id(name,state)&order=created_at.desc`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/shifts?client_id=eq.${c.id}&select=*,talent:talent_id(first_name,last_name),campaign:campaign_id(name)&order=date.desc`, { headers: HDR }).then(r => r.json()),
     ]).then(([campData, reqData, repData, slData, shData]) => {
       if (Array.isArray(campData)) setCampaigns(campData)
@@ -1939,7 +1942,7 @@ function ClientView({ session }) {
   const pendingRequests = requests.filter(r => r.status === 'new' || r.status === 'reviewed')
   const upcomingShifts = shifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
 
-  const tabs = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['shifts', 'Shifts'], ['requests', 'Requests'], ['talent', 'Talent Search'], ['shortlist', 'Shortlist'], ['reports', 'Reports']]
+  const tabs = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['shifts', 'Shifts'], ['requests', 'Requests'], ['talent', 'Talent Map'], ['shortlist', 'Assigned Staff'], ['reports', 'Reports']]
 
   return (
     <div>
@@ -2060,25 +2063,22 @@ function ClientView({ session }) {
         </div>
       )}
 
-      {tab === 'talent' && <PublicTalentBrowse clientId={c.id} onShortlist={(tid) => {
-        fetch(`${SB_URL}/shortlists`, { method: 'POST', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify({ client_id: c.id, talent_id: tid, status: 'shortlisted' }) })
-          .then(r => r.json()).then(d => { if (Array.isArray(d)) setShortlist(prev => [d[0], ...prev]) }).catch(() => {})
-      }} shortlistIds={shortlist.map(sl => sl.talent_id)} />}
+      {tab === 'talent' && <TalentBrowse session={session} />}
 
       {tab === 'shortlist' && (
         <div>
-          <h3>Shortlisted Talent ({shortlist.length})</h3>
-          {shortlist.length === 0 ? <p className={s.muted}>No talent shortlisted yet. Browse the Talent Search tab to find and shortlist talent for your campaigns.</p> : (
+          <h3>Assigned Staff ({shortlist.length})</h3>
+          {shortlist.length === 0 ? <p className={s.muted}>No staff assigned yet. Open the Talent Map, select people, and choose Assign to campaign.</p> : (
             <div className={s.tableWrap}>
               <table className={s.table}>
-                <thead><tr><th>Name</th><th>Location</th><th>Tier</th><th>Skills</th><th>Status</th></tr></thead>
+                <thead><tr><th>Name</th><th>Campaign</th><th>Market</th><th>Role</th><th>Status</th></tr></thead>
                 <tbody>
                   {shortlist.map(sl => (
                     <tr key={sl.id}>
-                      <td><strong>{sl.talent?.first_name} {sl.talent?.last_name || ''}</strong><br /><span className={s.muted} style={{ fontSize: '.75rem' }}>{sl.talent?.email}</span></td>
-                      <td>{sl.talent?.location || '—'}</td>
-                      <td>{sl.talent?.tier || '—'}</td>
-                      <td>{sl.talent?.certifications?.slice(0, 3).join(', ') || '—'}</td>
+                      <td><span style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>{sl.talent?.photo_url ? <img src={sl.talent.photo_url} alt="" style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover' }} /> : null}<strong>{sl.talent?.first_name} {sl.talent?.last_name ? sl.talent.last_name[0] + '.' : ''}</strong></span></td>
+                      <td>{sl.campaign?.name || '—'}</td>
+                      <td>{sl.market ? `${sl.market.name}${sl.market.state ? ', ' + sl.market.state : ''}` : '—'}</td>
+                      <td>{sl.role || '—'}</td>
                       <td><Badge status={sl.status} /></td>
                     </tr>
                   ))}
@@ -2162,70 +2162,7 @@ function ClientRequestForm({ clientId, onCreated }) {
   )
 }
 
-/* ─────────────────── GUEST / PUBLIC TALENT BROWSE ─────────────────── */
-function PublicTalentBrowse({ clientId, onShortlist, shortlistIds = [] } = {}) {
-  const [talent, setTalent] = useState([])
-  const [markets, setMarkets] = useState([])
-  const [filters, setFilters] = useState({ market_id: '', search: '' })
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR })
-      .then(r => r.json()).then(d => { if (Array.isArray(d)) setMarkets(d) }).catch(() => {})
-    searchTalent()
-  }, [])
-
-  async function searchTalent() {
-    setLoading(true)
-    let url = `${SB_URL}/talent?select=id,first_name,last_name,location,market_id,certifications,languages,bio,tier,social_instagram&status=eq.active&admin_only=not.eq.true&order=rating.desc.nullslast,created_at.desc&limit=50`
-    if (filters.market_id) url += `&market_id=eq.${filters.market_id}`
-    if (filters.search) url += `&or=(first_name.ilike.*${encodeURIComponent(filters.search)}*,last_name.ilike.*${encodeURIComponent(filters.search)}*)`
-    const res = await fetch(url, { headers: HDR })
-    const data = await res.json()
-    if (Array.isArray(data)) setTalent(data)
-    setLoading(false)
-  }
-
-  const marketMap = {}
-  markets.forEach(m => { marketMap[m.id] = `${m.name}, ${m.state}` })
-
-  return (
-    <div>
-      <form onSubmit={e => { e.preventDefault(); searchTalent() }} className={s.filterBar}>
-        <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search by name" />
-        <select className={s.input} value={filters.market_id} onChange={e => setFilters(f => ({ ...f, market_id: e.target.value }))}>
-          <option value="">All Markets</option>
-          {markets.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
-        </select>
-        <button type="submit" className="btn btnPrimary">Search</button>
-      </form>
-      {loading ? <p className={s.muted}>Loading talent...</p> : talent.length === 0 ? <p className={s.muted}>No talent found matching your criteria.</p> : (
-        <div className={s.talentGrid}>
-          {talent.map(t => (
-            <div key={t.id} className={s.talentCard}>
-              <div className={s.talentAvatar}>{(t.first_name?.[0] || '').toUpperCase()}{(t.last_name?.[0] || '').toUpperCase()}</div>
-              <h4>{t.first_name} {t.last_name?.[0] ? t.last_name[0] + '.' : ''}</h4>
-              <p className={s.muted}>{t.market_id ? (marketMap[t.market_id] || '') : (t.location || '')}</p>
-              {t.certifications?.length > 0 && (
-                <div className={s.tagRow}>{t.certifications.slice(0, 4).map(c => <span key={c} className={s.tag}>{c}</span>)}{t.certifications.length > 4 && <span className={s.muted}>+{t.certifications.length - 4}</span>}</div>
-              )}
-              {t.tier && <span className={s.tag} style={{ marginTop: '.35rem' }}>{t.tier}</span>}
-              {clientId && onShortlist && (
-                <div style={{ marginTop: '.5rem' }}>
-                  {shortlistIds.includes(t.id)
-                    ? <span className={s.muted} style={{ fontSize: '.75rem' }}>Shortlisted</span>
-                    : <button className={s.miniBtn} onClick={() => onShortlist(t.id)}>Shortlist</button>
-                  }
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
+/* ─────────────────── GUEST ─────────────────── */
 function GuestView() {
   return (
     <div>
@@ -2237,7 +2174,7 @@ function GuestView() {
           <a href="#contact" className="btn btnGhost">Request a Proposal</a>
         </div>
       </div>
-      <PublicTalentBrowse />
+      <TalentBrowse session={null} />
     </div>
   )
 }
@@ -2304,7 +2241,7 @@ export default function Portal({ initialView }) {
         {/* Route to the right view */}
         {view === 'guest' && <GuestView />}
         {view === 'login' && <PortalLogin onLogin={handleLogin} />}
-        {view === 'dashboard' && session?.role === 'admin' && <AdminView />}
+        {view === 'dashboard' && session?.role === 'admin' && <AdminView session={session} />}
         {view === 'dashboard' && session?.role === 'talent' && <TalentView session={session} onUpdate={handleTalentUpdate} />}
         {view === 'dashboard' && session?.role === 'client' && <ClientView session={session} />}
       </div>

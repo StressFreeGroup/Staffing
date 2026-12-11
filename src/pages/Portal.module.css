@@ -1,4 +1,4 @@
-.section { padding: 6rem 0 4rem; min-height: 100vh; }
+.section { padding: 9.5rem 0 4rem; min-height: 100vh; }
 
 /* ── Portal Header ── */
 .portalHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; gap: 1rem; flex-wrap: wrap; }
