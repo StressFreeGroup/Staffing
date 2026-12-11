@@ -167,6 +167,14 @@ export default function TalentProfile({
   const hasSizes = !!(t.shirt_size || t.pant_size || t.shoe_size)
   const showStats = canEdit || hasStats
   const showSizes = canEdit || hasSizes
+  const link = (v, base) => (!v ? null : /^https?:/i.test(v) ? v : base + v.replace(/^@/, ''))
+  const socials = [
+    ['Instagram', link(t.social_instagram, 'https://instagram.com/')],
+    ['TikTok', link(t.social_tiktok, 'https://tiktok.com/@')],
+    ['Facebook', link(t.social_facebook, 'https://facebook.com/')],
+    ['LinkedIn', link(t.social_linkedin, 'https://linkedin.com/in/')],
+    ['X / Twitter', link(t.social_other?.twitter, 'https://x.com/')],
+  ].filter(([, h]) => h)
 
   /* ── editing ── */
   function startEdit() {
@@ -174,7 +182,7 @@ export default function TalentProfile({
       first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '',
       location: t.location || '', market_id: t.market_id || '', available_travel: t.available_travel,
       height: t.height || '', weight: t.weight || '', hair_color: t.hair_color || '', eye_color: t.eye_color || '',
-      visible_tattoos: t.visible_tattoos, visible_piercings: t.visible_piercings, tier: t.tier || '', shirt_size: t.shirt_size || '', pant_size: t.pant_size || '', shoe_size: t.shoe_size || '',
+      visible_tattoos: t.visible_tattoos, visible_piercings: t.visible_piercings, tier: t.tier || '', has_vehicle: t.has_vehicle, vehicle_type: t.vehicle_type || '', vehicle_insured: t.vehicle_insured, social_facebook: t.social_facebook || '', social_linkedin: t.social_linkedin || '', shirt_size: t.shirt_size || '', pant_size: t.pant_size || '', shoe_size: t.shoe_size || '',
       bio: t.bio || '', social_instagram: t.social_instagram || '', social_tiktok: t.social_tiktok || '',
       status: t.status || 'pending', admin_notes: t.admin_notes || '',
       langs: langs.length ? langs.map((l) => ({ ...l })) : [{ language: 'English', level: 'Fluent' }],
@@ -192,7 +200,7 @@ export default function TalentProfile({
       location: form.location || null, market_id: form.market_id ? Number(form.market_id) : null,
       available_travel: form.available_travel ?? null,
       height: form.height || null, weight: form.weight || null, hair_color: form.hair_color || null, eye_color: form.eye_color || null,
-      visible_tattoos: form.visible_tattoos ?? null, visible_piercings: form.visible_piercings ?? null, shirt_size: form.shirt_size || null, pant_size: form.pant_size || null, shoe_size: form.shoe_size || null,
+      visible_tattoos: form.visible_tattoos ?? null, visible_piercings: form.visible_piercings ?? null, has_vehicle: form.has_vehicle ?? null, vehicle_type: form.has_vehicle ? (form.vehicle_type || null) : null, vehicle_insured: form.has_vehicle ? (form.vehicle_insured ?? null) : null, social_facebook: form.social_facebook || null, social_linkedin: form.social_linkedin || null, shirt_size: form.shirt_size || null, pant_size: form.pant_size || null, shoe_size: form.shoe_size || null,
       bio: form.bio || null, social_instagram: form.social_instagram || null, social_tiktok: form.social_tiktok || null,
       phone: form.phone || null, language_skills: langClean, languages: langClean.map((l) => l.language),
       updated_at: new Date().toISOString(),
@@ -412,6 +420,7 @@ export default function TalentProfile({
                   <Row label="Home market">{mkLabel(homeMarket)}</Row>
                   <Row label="City, state">{t.location}</Row>
                   <Row label="Available for travel">{yesNo(t.available_travel) || 'Not specified'}</Row>
+                  <Row label="Vehicle">{t.has_vehicle === true ? ['Yes', t.vehicle_type, t.vehicle_insured ? 'insured' : null].filter(Boolean).join(', ') : t.has_vehicle === false ? 'No' : (canEdit ? 'Not specified' : '')}</Row>
                 </dl>
                 {extraMarkets.length > 0 && (
                   <>
@@ -476,13 +485,29 @@ export default function TalentProfile({
                 )}
               </div>}
 
-              {(t.social_instagram || t.social_tiktok) && (
+              {socials.length > 0 && (
                 <div className={s.panel}>
                   <h3>Social</h3>
                   <div className={s.chips}>
-                    {t.social_instagram && <a className={s.chipLink} href={`https://instagram.com/${t.social_instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer">Instagram</a>}
-                    {t.social_tiktok && <a className={s.chipLink} href={`https://tiktok.com/@${t.social_tiktok.replace('@', '')}`} target="_blank" rel="noopener noreferrer">TikTok</a>}
+                    {socials.map(([label, href]) => <a key={label} className={s.chipLink} href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
                   </div>
+                </div>
+              )}
+
+              {isAdmin && (
+                <div className={s.panel}>
+                  <h3>Documents · admin only</h3>
+                  <p className={s.none} style={{ marginBottom: '.75rem' }}>Status only. Never type ID or tax numbers here.</p>
+                  <div className={s.docGrid}>
+                    <div className={s.field}><span>W-9 on file</span><YesNo value={!!t.w9_on_file} onChange={(v) => patchTalent({ w9_on_file: v, w9_received: v ? (t.w9_received || new Date().toISOString().slice(0, 10)) : null })} /></div>
+                    <label className={s.fieldLabel}>W-9 received<input type="date" className={s.input} value={t.w9_received || ''} disabled={!t.w9_on_file} onChange={(e) => patchTalent({ w9_received: e.target.value || null })} /></label>
+                    <div className={s.field}><span>Driver's license on file</span><YesNo value={!!t.dl_on_file} onChange={(v) => patchTalent({ dl_on_file: v })} /></div>
+                    <label className={s.fieldLabel}>License state<input className={s.input} maxLength={2} placeholder="CA" value={t.dl_state || ''} disabled={!t.dl_on_file} onChange={(e) => setT((p) => ({ ...p, dl_state: e.target.value.toUpperCase() }))} onBlur={(e) => patchTalent({ dl_state: e.target.value.toUpperCase() || null })} /></label>
+                    <label className={s.fieldLabel}>License expires<input type="date" className={s.input} value={t.dl_expires || ''} disabled={!t.dl_on_file} onChange={(e) => patchTalent({ dl_expires: e.target.value || null })} /></label>
+                    <div className={s.field}><span>Age 21+ verified</span><YesNo value={!!t.age_21_verified} onChange={(v) => patchTalent({ age_21_verified: v })} /></div>
+                  </div>
+                  {t.dl_on_file && t.dl_expires && t.dl_expires < new Date().toISOString().slice(0, 10) && <p className={s.error} style={{ marginTop: '.6rem' }}>License expired {t.dl_expires}. Ask for a current one before driving or age-restricted shifts.</p>}
+                  <label className={s.fieldLabel} style={{ marginTop: '.75rem' }}>Document notes<textarea className={s.input} rows={2} value={t.docs_notes || ''} onChange={(e) => setT((p) => ({ ...p, docs_notes: e.target.value }))} onBlur={(e) => patchTalent({ docs_notes: e.target.value || null })} /></label>
                 </div>
               )}
 
@@ -576,6 +601,17 @@ function EditForm({ form, setF, toggleIn, isAdmin, markets, coreRoleIds, otherRo
       </fieldset>
 
       <fieldset>
+        <legend>Vehicle</legend>
+        <div className={s.grid3}>
+          <div className={s.field}><span>Has a vehicle</span><YesNo value={form.has_vehicle} onChange={(v) => setF('has_vehicle', v)} /></div>
+          <label>Vehicle type<select className={s.input} value={form.vehicle_type} disabled={form.has_vehicle !== true} onChange={(e) => setF('vehicle_type', e.target.value)}>
+            <option value="">Choose</option>{['Car', 'SUV', 'Pickup truck', 'Van', 'Minivan', 'Box truck', 'Motorcycle'].map((v) => <option key={v}>{v}</option>)}
+          </select></label>
+          <div className={s.field}><span>Insured</span><YesNo value={form.vehicle_insured} onChange={(v) => setF('vehicle_insured', v)} /></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Roles</legend>
         <p className={s.fieldNote}>Select every role this person can work</p>
         <div className={s.chips}>
@@ -627,6 +663,8 @@ function EditForm({ form, setF, toggleIn, isAdmin, markets, coreRoleIds, otherRo
         <div className={s.grid}>
           <label>Instagram<input className={s.input} value={form.social_instagram} onChange={(e) => setF('social_instagram', e.target.value)} placeholder="@handle" /></label>
           <label>TikTok<input className={s.input} value={form.social_tiktok} onChange={(e) => setF('social_tiktok', e.target.value)} placeholder="@handle" /></label>
+          <label>Facebook<input className={s.input} value={form.social_facebook} onChange={(e) => setF('social_facebook', e.target.value)} placeholder="Profile link" /></label>
+          <label>LinkedIn<input className={s.input} value={form.social_linkedin} onChange={(e) => setF('social_linkedin', e.target.value)} placeholder="Profile link" /></label>
         </div>
         {isAdmin && <label className={s.full}>Admin notes<textarea className={s.input} rows={3} value={form.admin_notes} onChange={(e) => setF('admin_notes', e.target.value)} /></label>}
       </fieldset>

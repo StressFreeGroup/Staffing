@@ -117,6 +117,7 @@ export default function JoinPage() {
         source_detail: ['SFS-JOIN'],
         status: 'pending',
         available_travel: form.travel ? true : null,
+        has_vehicle: form.has_vehicle ? true : null,
       }
 
       const res = await fetch(`${SB_URL}/talent`, {
