@@ -186,6 +186,7 @@ function AdminTalent() {
   const [selected, setSelected] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editRow, setEditRow] = useState({})
+  const [photos, setPhotos] = useState({}) // talent_id → url
   const PAGE = 25
 
   const SORT_MAP = { name: 'first_name', email: 'email', phone: 'phone', market: 'market_id', status: 'status', tier: 'tier', source: 'source', created: 'created_at' }
@@ -219,7 +220,15 @@ function AdminTalent() {
     const res = await fetch(url, { headers: { ...HDR, Prefer: 'count=exact' } })
     const data = await res.json()
     const tot = parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
-    if (Array.isArray(data)) { setTalent(data); setTotal(tot); setPage(pg) }
+    if (Array.isArray(data)) {
+      setTalent(data); setTotal(tot); setPage(pg)
+      // Load primary photos
+      const ids = data.map(t => t.id)
+      if (ids.length > 0) {
+        fetch(`${SB_URL}/attachments?talent_id=in.(${ids.join(',')})&kind=in.(headshot,photo,full_body)&is_primary=eq.true&select=talent_id,url`, { headers: HDR })
+          .then(r => r.json()).then(pd => { if (Array.isArray(pd)) { const pm = {}; pd.forEach(p => { pm[p.talent_id] = p.url }); setPhotos(pm) } }).catch(() => {})
+      }
+    }
   }
 
   function startEdit(t) {
@@ -326,7 +335,7 @@ function AdminTalent() {
                 <td><input className={s.inlineInput} value={editRow.phone} onChange={e => setEditRow(r => ({ ...r, phone: e.target.value }))} onKeyDown={e => e.key === 'Enter' && saveEdit()} /></td>
                 <td><select className={s.inlineInput} value={editRow.market_id} onChange={e => setEditRow(r => ({ ...r, market_id: e.target.value }))}>
                   <option value="">—</option>
-                  {marketList.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  {marketList.map(m => <option key={m.id} value={m.id}>{m.name}{m.state ? `, ${m.state}` : ''}</option>)}
                 </select></td>
                 <td><select className={s.inlineInput} value={editRow.status} onChange={e => setEditRow(r => ({ ...r, status: e.target.value }))}>
                   {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
@@ -345,7 +354,7 @@ function AdminTalent() {
               </tr>
             ) : (
               <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
-                <td><strong>{t.first_name} {t.last_name || ''}</strong></td>
+                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong></div></td>
                 <td>{t.email || '—'}</td>
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
