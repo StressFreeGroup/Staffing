@@ -1022,10 +1022,10 @@ function AdminReports() {
 
 /* ── Report Creation Forms ── */
 function RecapForm({ campaigns, onSubmit }) {
-  const [f, setF] = useState({ campaign_id: '', date: '', market: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '', photos: '' })
+  const [f, setF] = useState({ campaign_id: '', date: '', market: '', attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '', photos: '' })
   function set(k, v) { setF(prev => ({ ...prev, [k]: v })) }
   return (
-    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'recap', title: `Recap: ${f.market || 'Event'} ${f.date}`, status: 'submitted', content: { ...f, impressions: +f.impressions || 0, samples: +f.samples || 0, interactions: +f.interactions || 0, leads: +f.leads || 0, photos: +f.photos || 0 } }) }}>
+    <form onSubmit={e => { e.preventDefault(); onSubmit({ report_type: 'recap', title: `Recap: ${f.market || 'Event'} ${f.date}`, status: 'submitted', content: { ...f, attendance: +f.attendance || 0, impressions: +f.impressions || 0, samples: +f.samples || 0, interactions: +f.interactions || 0, leads: +f.leads || 0, photos: +f.photos || 0 } }) }}>
       <h4>Event Recap</h4>
       <div className={s.formRow}>
         <div className={s.field}><label>Campaign</label>
@@ -1037,6 +1037,7 @@ function RecapForm({ campaigns, onSubmit }) {
         <div className={s.field}><label>Date</label><input className={s.input} type="date" value={f.date} onChange={e => set('date', e.target.value)} /></div>
       </div>
       <div className={s.field}><label>Market / Location</label><input className={s.input} value={f.market} onChange={e => set('market', e.target.value)} placeholder="e.g. San Diego, CA — Costco Mission Valley" /></div>
+      <div className={s.field}><label>Attendance (estimated count)</label><input className={s.input} type="number" value={f.attendance} onChange={e => set('attendance', e.target.value)} placeholder="Estimated total attendance" /></div>
       <div className={s.formRow}>
         <div className={s.field}><label>Impressions</label><input className={s.input} type="number" value={f.impressions} onChange={e => set('impressions', e.target.value)} /></div>
         <div className={s.field}><label>Samples Distributed</label><input className={s.input} type="number" value={f.samples} onChange={e => set('samples', e.target.value)} /></div>
@@ -1164,6 +1165,7 @@ function RecapDisplay({ data }) {
     <div className={s.reportData}>
       {data.market && <div><strong>Market:</strong> {data.market}</div>}
       {data.date && <div><strong>Date:</strong> {data.date}</div>}
+      {data.attendance > 0 && <div><strong>Attendance (est.):</strong> {data.attendance.toLocaleString()}</div>}
       {data.impressions > 0 && <div><strong>Impressions:</strong> {data.impressions.toLocaleString()}</div>}
       {data.samples > 0 && <div><strong>Samples:</strong> {data.samples.toLocaleString()}</div>}
       {data.interactions > 0 && <div><strong>Interactions:</strong> {data.interactions.toLocaleString()}</div>}
@@ -1283,7 +1285,7 @@ function TalentRecapsTab() {
 function TalentShiftsTab({ talentId, marketId, myShifts }) {
   const [openShifts, setOpenShifts] = useState([])
   const [recapShift, setRecapShift] = useState(null)
-  const [recapForm, setRecapForm] = useState({ impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+  const [recapForm, setRecapForm] = useState({ attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
   const [recapSaved, setRecapSaved] = useState(false)
   const [requesting, setRequesting] = useState(null)
 
@@ -1315,6 +1317,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
           shift_id: recapShift.id,
           date: recapShift.date,
           role: recapShift.role,
+          attendance: +recapForm.attendance || 0,
           impressions: +recapForm.impressions || 0,
           samples: +recapForm.samples || 0,
           interactions: +recapForm.interactions || 0,
@@ -1326,7 +1329,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
     })
     setRecapSaved(true)
     setTimeout(() => { setRecapSaved(false); setRecapShift(null) }, 2500)
-    setRecapForm({ impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
+    setRecapForm({ attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
   }
 
   const upcoming = myShifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
@@ -1423,6 +1426,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
           <h4>Submit Recap for {recapShift.role || 'Shift'} on {recapShift.date}</h4>
           {recapSaved && <div className={s.savedMsg}>Recap submitted. Thank you.</div>}
           <form onSubmit={submitRecap}>
+            <div className={s.field}><label>Attendance (estimated count)</label><input className={s.input} type="number" value={recapForm.attendance} onChange={e => setRecapForm(f => ({ ...f, attendance: e.target.value }))} placeholder="Estimated total attendance" /></div>
             <div className={s.formRow}>
               <div className={s.field}><label>Impressions</label><input className={s.input} type="number" value={recapForm.impressions} onChange={e => setRecapForm(f => ({ ...f, impressions: e.target.value }))} /></div>
               <div className={s.field}><label>Samples Distributed</label><input className={s.input} type="number" value={recapForm.samples} onChange={e => setRecapForm(f => ({ ...f, samples: e.target.value }))} /></div>
