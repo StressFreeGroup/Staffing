@@ -187,6 +187,8 @@ function AdminTalent() {
   const [editingId, setEditingId] = useState(null)
   const [editRow, setEditRow] = useState({})
   const [photos, setPhotos] = useState({}) // talent_id → url
+  const [talentPositions, setTalentPositions] = useState({}) // talent_id → [position names]
+  const [allPositions, setAllPositions] = useState([]) // {id, name, category}
   const PAGE = 25
 
   const SORT_MAP = { name: 'first_name', email: 'email', phone: 'phone', market: 'market_id', status: 'status', tier: 'tier', source: 'source', created: 'created_at' }
@@ -197,6 +199,8 @@ function AdminTalent() {
         const m = {}; if (Array.isArray(d)) { d.forEach(x => { m[x.id] = `${x.name}${x.state ? ', ' + x.state : ''}` }); setMarketList(d) }
         setMarkets(m)
       }).catch(() => {})
+    fetch(`${SB_URL}/positions?select=id,name,category&order=category,name`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setAllPositions(d) }).catch(() => {})
   }, [])
 
   function toggleSort(col) {
@@ -222,11 +226,13 @@ function AdminTalent() {
     const tot = parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10)
     if (Array.isArray(data)) {
       setTalent(data); setTotal(tot); setPage(pg)
-      // Load primary photos
+      // Load primary photos and positions
       const ids = data.map(t => t.id)
       if (ids.length > 0) {
         fetch(`${SB_URL}/attachments?talent_id=in.(${ids.join(',')})&kind=in.(headshot,photo,full_body)&is_primary=eq.true&select=talent_id,url`, { headers: HDR })
           .then(r => r.json()).then(pd => { if (Array.isArray(pd)) { const pm = {}; pd.forEach(p => { pm[p.talent_id] = p.url }); setPhotos(pm) } }).catch(() => {})
+        fetch(`${SB_URL}/talent_positions?talent_id=in.(${ids.join(',')})&select=talent_id,position:position_id(name)`, { headers: HDR })
+          .then(r => r.json()).then(pd => { if (Array.isArray(pd)) { const pm = {}; pd.forEach(p => { if (!pm[p.talent_id]) pm[p.talent_id] = []; pm[p.talent_id].push(p.position?.name) }); setTalentPositions(pm) } }).catch(() => {})
       }
     }
   }
@@ -315,7 +321,7 @@ function AdminTalent() {
         <table className={s.table}>
           <thead>
             <tr>
-              {[['name','Name'],['email','Email'],['phone','Phone'],['market','Market'],['status','Status'],['tier','Tier'],['source','Source']].map(([key,label]) => {
+              {[['name','Name'],['email','Email'],['phone','Phone'],['market','Market'],['status','Status'],['tier','Tier'],['positions','Positions'],['source','Source']].map(([key,label]) => {
                 const dbCol = SORT_MAP[key] || key
                 const active = sort.col === dbCol
                 return <th key={key} className={s.sortTh} onClick={() => toggleSort(key)}>{label} <span className={s.sortArrow}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span></th>
@@ -332,6 +338,7 @@ function AdminTalent() {
                 <option value="">All</option>
                 {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
               </select></td>
+              <td></td>
               <td></td>
               <td><button className={s.miniBtnGhost} onClick={() => { setColFilters({ name: '', email: '', phone: '', tier: '' }); setTimeout(() => search(0), 0) }} style={{ fontSize: '.65rem' }}>Clear</button></td>
             </tr>
@@ -353,6 +360,7 @@ function AdminTalent() {
                   <option value="">—</option>
                   {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
                 </select></td>
+                <td className={s.posCell}>{talentPositions[t.id]?.join(', ') || <span className={s.muted} style={{ fontSize: '.72rem' }}>double-click to edit</span>}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
@@ -363,12 +371,13 @@ function AdminTalent() {
               </tr>
             ) : (
               <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
-                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong></div></td>
+                <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}{t.tier === 'all_star' && <span className={s.goldStar} title="All Star">&#9733;</span>}<strong>{t.first_name} {t.last_name || ''}</strong></div></td>
                 <td>{t.email || '—'}</td>
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
                 <td><Badge status={t.status} /></td>
-                <td>{t.tier === 'all_star' ? <span className={s.allStarLabel}>All Star</span> : (t.tier ? statusLabel(t.tier) : '—')}</td>
+                <td>{t.tier && t.tier !== 'all_star' ? statusLabel(t.tier) : '—'}</td>
+                <td className={s.posCell}>{talentPositions[t.id]?.length > 0 ? talentPositions[t.id].join(', ') : '—'}</td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
