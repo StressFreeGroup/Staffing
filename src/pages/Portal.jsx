@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import s from './Portal.module.css'
 import TalentBrowse from './TalentBrowse'
 import TalentProfile from './TalentProfile'
+import EventReportForm, { EventReportView } from './EventReport'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
@@ -1168,7 +1169,7 @@ function AdminReports() {
               ))}
             </div>
           </div>
-          {reportType === 'recap' && <RecapForm campaigns={campaigns} onSubmit={createReport} />}
+          {reportType === 'recap' && <EventReportForm mode="admin" onDone={(r) => { if (r) setReports(prev => [r, ...prev]); setShowCreate(false) }} onCancel={() => setShowCreate(false)} />}
           {reportType === 'timesheet' && <TimesheetForm campaigns={campaigns} onSubmit={createReport} />}
           {reportType === 'proposal' && <ProposalForm campaigns={campaigns} onSubmit={createReport} />}
           {reportType === 'invoice' && <InvoiceForm campaigns={campaigns} onSubmit={createReport} />}
@@ -1193,7 +1194,7 @@ function AdminReports() {
               <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
               {expanded === r.id && r.content && (
                 <div className={s.reportContent}>
-                  {r.report_type === 'recap' && <RecapDisplay data={r.content} />}
+                  {r.report_type === 'recap' && <EventReportView data={r.content} />}
                   {r.report_type === 'timesheet' && <TimesheetDisplay data={r.content} />}
                   {r.report_type === 'proposal' && <ProposalDisplay data={r.content} />}
                   {r.report_type === 'invoice' && <InvoiceDisplay data={r.content} />}
@@ -1453,16 +1454,16 @@ function InvoiceDisplay({ data }) {
 
 /* ─────────────────── TALENT DASHBOARD ─────────────────── */
 /* ── Talent Recaps Tab ── */
-function TalentRecapsTab() {
+function TalentRecapsTab({ talentId }) {
   const [recaps, setRecaps] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    fetch(`${SB_URL}/reports?report_type=eq.recap&select=*&order=created_at.desc&limit=50`, { headers: HDR })
+    fetch(`${SB_URL}/reports?report_type=eq.recap&talent_id=eq.${talentId}&select=*&order=created_at.desc&limit=50`, { headers: HDR })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setRecaps(d) })
       .catch(() => {}).finally(() => setLoading(false))
-  }, [])
+  }, [talentId])
 
   if (loading) return <p className={s.muted}>Loading recaps...</p>
 
@@ -1478,18 +1479,7 @@ function TalentRecapsTab() {
                 <Badge status={r.status} />
               </div>
               <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
-              {r.content && (
-                <div className={s.reportData} style={{ marginTop: '.5rem' }}>
-                  {r.content.date && <div><strong>Date:</strong> {r.content.date}</div>}
-                  {r.content.role && <div><strong>Role:</strong> {r.content.role}</div>}
-                  {r.content.impressions > 0 && <div><strong>Impressions:</strong> {r.content.impressions.toLocaleString()}</div>}
-                  {r.content.samples > 0 && <div><strong>Samples:</strong> {r.content.samples.toLocaleString()}</div>}
-                  {r.content.interactions > 0 && <div><strong>Interactions:</strong> {r.content.interactions.toLocaleString()}</div>}
-                  {r.content.leads > 0 && <div><strong>Leads:</strong> {r.content.leads.toLocaleString()}</div>}
-                  {r.content.weather && <div><strong>Conditions:</strong> {r.content.weather}</div>}
-                  {r.content.feedback && <div style={{ gridColumn: '1 / -1' }}><strong>Feedback:</strong> {r.content.feedback}</div>}
-                </div>
-              )}
+              {r.content && <div style={{ marginTop: '.5rem' }}><EventReportView data={r.content} /></div>}
             </div>
           ))}
         </div>
@@ -1502,6 +1492,7 @@ function TalentRecapsTab() {
 function TalentShiftsTab({ talentId, marketId, myShifts }) {
   const [openShifts, setOpenShifts] = useState([])
   const [recapShift, setRecapShift] = useState(null)
+  const [reportedIds, setReportedIds] = useState([])
   const [recapForm, setRecapForm] = useState({ attendance: '', impressions: '', samples: '', interactions: '', leads: '', feedback: '', weather: '' })
   const [recapPhotos, setRecapPhotos] = useState([])
   const [photoUploading, setPhotoUploading] = useState(false)
@@ -1611,7 +1602,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
                     <td>{sh.start_time && sh.end_time ? `${sh.start_time}–${sh.end_time}` : '—'}</td>
                     <td>{sh.pay_rate ? `$${sh.pay_rate}/hr` : '—'}</td>
                     <td><Badge status={sh.status} /></td>
-                    <td>{sh.status === 'completed' && <button className={s.miniBtn} onClick={() => setRecapShift(sh)}>Submit Recap</button>}</td>
+                    <td>{(sh.status === 'completed' || sh.status === 'checked_in') && !reportedIds.includes(sh.id) && <button className={s.miniBtn} onClick={() => { setRecapShift(sh); setTimeout(() => document.getElementById('event-report')?.scrollIntoView({ behavior: 'smooth' }), 50) }}>Submit Report</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1652,42 +1643,10 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
 
       {!marketId && <p className={s.muted} style={{ marginTop: '1.5rem' }}>Set your market in Edit Profile to see open shifts in your area.</p>}
 
-      {/* Recap submission modal */}
+      {/* Event report */}
       {recapShift && (
-        <div className={s.createForm} style={{ marginTop: '1.5rem' }}>
-          <h4>Submit Recap for {recapShift.role || 'Shift'} on {recapShift.date}</h4>
-          {recapSaved && <div className={s.savedMsg}>Recap submitted. Thank you.</div>}
-          <form onSubmit={submitRecap}>
-            <div className={s.field}><label>Attendance (estimated count)</label><input className={s.input} type="number" value={recapForm.attendance} onChange={e => setRecapForm(f => ({ ...f, attendance: e.target.value }))} placeholder="Estimated total attendance" /></div>
-            <div className={s.formRow}>
-              <div className={s.field}><label>Impressions</label><input className={s.input} type="number" value={recapForm.impressions} onChange={e => setRecapForm(f => ({ ...f, impressions: e.target.value }))} /></div>
-              <div className={s.field}><label>Samples Distributed</label><input className={s.input} type="number" value={recapForm.samples} onChange={e => setRecapForm(f => ({ ...f, samples: e.target.value }))} /></div>
-            </div>
-            <div className={s.formRow}>
-              <div className={s.field}><label>Interactions</label><input className={s.input} type="number" value={recapForm.interactions} onChange={e => setRecapForm(f => ({ ...f, interactions: e.target.value }))} /></div>
-              <div className={s.field}><label>Leads Captured</label><input className={s.input} type="number" value={recapForm.leads} onChange={e => setRecapForm(f => ({ ...f, leads: e.target.value }))} /></div>
-            </div>
-            <div className={s.field}><label>Weather / Conditions</label><input className={s.input} value={recapForm.weather} onChange={e => setRecapForm(f => ({ ...f, weather: e.target.value }))} placeholder="Sunny, 75F, high traffic" /></div>
-            <div className={s.field}><label>Consumer Feedback / Notes</label><textarea className={s.input} value={recapForm.feedback} onChange={e => setRecapForm(f => ({ ...f, feedback: e.target.value }))} rows={3} placeholder="What did consumers say? Reactions, notable moments." /></div>
-            <div className={s.field}>
-              <label>Event Photos</label>
-              <div className={s.photoGrid}>
-                {recapPhotos.map((p, i) => (
-                  <div key={i} className={s.photoThumb}><img src={p.url} alt={p.name} />
-                    <button className={s.photoRemove} onClick={() => setRecapPhotos(prev => prev.filter((_, j) => j !== i))} type="button">x</button>
-                  </div>
-                ))}
-              </div>
-              <label className={s.uploadBtn} style={{ marginTop: '.5rem' }}>
-                {photoUploading ? 'Uploading...' : `Upload Photos (${recapPhotos.length} added)`}
-                <input type="file" accept="image/*" multiple hidden onChange={e => { for (const file of e.target.files) uploadRecapPhoto(file) }} />
-              </label>
-            </div>
-            <div className={s.actionBtns}>
-              <button type="submit" className="btn btnPrimary">Submit Recap</button>
-              <button type="button" className={s.miniBtnGhost} onClick={() => setRecapShift(null)}>Cancel</button>
-            </div>
-          </form>
+        <div style={{ marginTop: '1.5rem' }} id="event-report">
+          <EventReportForm shiftId={recapShift.id} talentId={talentId} mode="talent" onCancel={() => setRecapShift(null)} onDone={() => setReportedIds(prev => [...prev, recapShift.id])} />
         </div>
       )}
     </div>
@@ -1917,7 +1876,7 @@ function TalentView({ session, onUpdate }) {
 
       {tab === 'shifts' && <TalentShiftsTab talentId={t.id} marketId={t.market_id} myShifts={shifts} />}
 
-      {tab === 'recaps' && <TalentRecapsTab />}
+      {tab === 'recaps' && <TalentRecapsTab talentId={t.id} />}
 
       {tab === 'edit' && (
         <form onSubmit={handleSave} className={s.editForm}>
@@ -2172,7 +2131,7 @@ function ClientView({ session }) {
                     <Badge status={r.status} />
                   </div>
                   <p className={s.muted} style={{ fontSize: '.78rem' }}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
-                  {r.content && r.report_type === 'recap' && <RecapDisplay data={r.content} />}
+                  {r.content && r.report_type === 'recap' && <EventReportView data={r.content} />}
                   {r.content && r.report_type === 'invoice' && <InvoiceDisplay data={r.content} />}
                 </div>
               ))}
