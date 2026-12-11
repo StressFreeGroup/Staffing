@@ -209,6 +209,25 @@ function AdminTalent() {
     setSelected(null)
   }
 
+  async function deleteTalent(id) {
+    // Delete junction table records first, then the talent record
+    await Promise.all([
+      fetch(`${SB_URL}/talent_positions?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/talent_industries?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/talent_programs?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/talent_tags?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/attachments?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/shortlists?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+      fetch(`${SB_URL}/bookings?talent_id=eq.${id}`, { method: 'DELETE', headers: HDR }),
+    ])
+    // Clear shift assignments (don't delete shifts, just unassign)
+    await fetch(`${SB_URL}/shifts?talent_id=eq.${id}`, { method: 'PATCH', headers: HDR, body: JSON.stringify({ talent_id: null }) })
+    // Delete the talent record
+    await fetch(`${SB_URL}/talent?id=eq.${id}`, { method: 'DELETE', headers: HDR })
+    setSelected(null)
+    search(page)
+  }
+
   async function openDetail(t) {
     const res = await fetch(`${SB_URL}/talent?id=eq.${t.id}&select=*`, { headers: HDR })
     const data = await res.json()
@@ -217,7 +236,7 @@ function AdminTalent() {
 
   return (
     <div>
-      {selected && <TalentDetailPanel talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onClose={() => setSelected(null)} />}
+      {selected && <TalentDetailPanel talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onDelete={deleteTalent} onClose={() => setSelected(null)} />}
 
       <form onSubmit={e => { e.preventDefault(); search(0) }} className={s.filterBar}>
         <input className={s.input} value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Search name or email" />
@@ -278,7 +297,7 @@ function AdminTalent() {
 }
 
 /* ── Talent Detail Panel (admin editable) ── */
-function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) {
+function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, onClose }) {
   const [form, setForm] = useState({
     first_name: t.first_name || '', last_name: t.last_name || '',
     email: t.email || '', phone: t.phone || '', phone2: t.phone2 || '',
@@ -299,6 +318,8 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
   const [origIndIds, setOrigIndIds] = useState([])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     Promise.all([
@@ -454,6 +475,20 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onClose }) 
       <div className={s.detailActions}>
         <button className="btn btnPrimary" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
         <button className={s.miniBtnGhost} onClick={onClose}>Cancel</button>
+        <div style={{ marginLeft: 'auto' }}>
+          {!confirmDelete ? (
+            <button className={s.miniBtnDanger} onClick={() => setConfirmDelete(true)}>Delete Profile</button>
+          ) : (
+            <span style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+              <span style={{ color: '#c0392b', fontSize: '.85rem' }}>Permanently delete {t.first_name} {t.last_name}?</span>
+              <button className={s.miniBtnDanger} disabled={deleting} onClick={async () => {
+                setDeleting(true)
+                await onDelete(t.id)
+              }}>{deleting ? 'Deleting...' : 'Yes, Delete'}</button>
+              <button className={s.miniBtnGhost} onClick={() => setConfirmDelete(false)}>No</button>
+            </span>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -80,6 +80,9 @@ textarea.input { resize: vertical; }
 .miniBtn { padding: .2rem .5rem; border: 1px solid var(--purple, #6c3fa0); border-radius: 6px; background: var(--purple, #6c3fa0); color: #fff; font-size: .72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .miniBtnGhost { padding: .2rem .5rem; border: 1px solid var(--line, #ddd); border-radius: 6px; background: transparent; color: var(--muted, #888); font-size: .72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .miniBtnGhost:hover { border-color: #b91c1c; color: #b91c1c; }
+.miniBtnDanger { padding: .2rem .5rem; border: 1px solid #c0392b; border-radius: 6px; background: transparent; color: #c0392b; font-size: .72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.miniBtnDanger:hover { background: #c0392b; color: #fff; }
+.miniBtnDanger:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ── Pagination ── */
 .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line, #eee); }
