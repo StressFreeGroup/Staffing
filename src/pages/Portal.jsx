@@ -394,6 +394,8 @@ function AdminTalent() {
                   <div className={s.actionBtns}>
                     <button className={s.miniBtn} onClick={saveEdit}>Save</button>
                     <button className={s.miniBtnGhost} onClick={cancelEdit}>Esc</button>
+                    {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active' }); setEditingId(null) }}>Activate</button>}
+                    {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }); setEditingId(null) }}>Archive</button>}
                   </div>
                 </td>
               </tr>
