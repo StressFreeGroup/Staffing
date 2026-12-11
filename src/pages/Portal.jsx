@@ -3,6 +3,7 @@ import s from './Portal.module.css'
 import TalentBrowse from './TalentBrowse'
 import TalentProfile from './TalentProfile'
 import EventReportForm, { EventReportView } from './EventReport'
+import ClientDashboard from './ClientDashboard'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
@@ -762,6 +763,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
 function AdminClients() {
   const [clients, setClients] = useState([])
   const [loading, setLoading] = useState(true)
+  const [dash, setDash] = useState(null)
 
   useEffect(() => {
     fetch(`${SB_URL}/clients?select=*&order=created_at.desc&limit=100`, { headers: HDR })
@@ -775,6 +777,12 @@ function AdminClients() {
   }
 
   if (loading) return <p className={s.muted}>Loading clients...</p>
+  if (dash) return (
+    <div>
+      <button className={s.miniBtnGhost} onClick={() => setDash(null)} style={{ marginBottom: '1rem' }}>Back to clients</button>
+      <ClientDashboard clientId={dash} />
+    </div>
+  )
 
   return (
     <div>
@@ -793,6 +801,7 @@ function AdminClients() {
                   <td><Badge status={c.status} /></td>
                   <td>
                     <div className={s.actionBtns}>
+                      <button className={s.miniBtn} onClick={() => setDash(c.id)}>Dashboard</button>
                       {c.status !== 'active' && <button className={s.miniBtn} onClick={() => updateClient(c.id, { status: 'active' })}>Activate</button>}
                       {c.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={() => updateClient(c.id, { status: 'inactive' })}>Deactivate</button>}
                     </div>
@@ -1969,7 +1978,7 @@ function ClientView({ session }) {
   const pendingRequests = requests.filter(r => r.status === 'new' || r.status === 'reviewed')
   const upcomingShifts = shifts.filter(sh => sh.status === 'scheduled' || sh.status === 'checked_in')
 
-  const tabs = [['overview', 'Overview'], ['campaigns', 'Campaigns'], ['shifts', 'Shifts'], ['requests', 'Requests'], ['talent', 'Talent Map'], ['shortlist', 'Assigned Staff'], ['reports', 'Reports']]
+  const tabs = [['overview', 'Dashboard'], ['campaigns', 'Campaigns'], ['shifts', 'Shifts'], ['requests', 'Requests'], ['talent', 'Talent Map'], ['shortlist', 'Assigned Staff'], ['reports', 'Reports']]
 
   return (
     <div>
@@ -1979,40 +1988,7 @@ function ClientView({ session }) {
         ))}
       </div>
 
-      {tab === 'overview' && (
-        <div>
-          <div className={s.statGrid}>
-            <div className={s.stat}><strong>{activeCampaigns.length}</strong><span>Active Campaigns</span></div>
-            <div className={s.stat}><strong>{upcomingShifts.length}</strong><span>Upcoming Shifts</span></div>
-            <div className={`${s.stat} ${pendingRequests.length > 0 ? s.statAlert : ''}`}><strong>{pendingRequests.length}</strong><span>Pending Requests</span></div>
-            <div className={s.stat}><strong>{shortlist.length}</strong><span>Shortlisted Talent</span></div>
-            <div className={s.stat}><strong>{reports.length}</strong><span>Reports</span></div>
-          </div>
-
-          <div className={s.panel} style={{ marginTop: '1.5rem' }}>
-            <h3>Welcome, {session.name}</h3>
-            <p className={s.muted}>Manage your campaigns, review talent, track shifts, and access reporting from your dashboard.</p>
-            <div className={s.quickActions}>
-              <button className={s.miniBtn} onClick={() => setTab('requests')}>Submit Staffing Request</button>
-              <button className={s.miniBtn} onClick={() => setTab('talent')}>Browse Talent</button>
-              <button className={s.miniBtn} onClick={() => setTab('reports')}>View Reports</button>
-            </div>
-          </div>
-
-          {/* Recent activity */}
-          {upcomingShifts.length > 0 && (
-            <div className={s.panel} style={{ marginTop: '1rem' }}>
-              <h4>Upcoming Shifts</h4>
-              {upcomingShifts.slice(0, 5).map(sh => (
-                <div key={sh.id} className={s.detailRow}>
-                  <span><strong>{sh.date}</strong> {'—'} {sh.role || 'Staff'} {sh.talent ? `(${sh.talent.first_name} ${sh.talent.last_name || ''})` : '(unassigned)'}</span>
-                  <Badge status={sh.status} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {tab === 'overview' && <ClientDashboard clientId={c.id} onRequestStaff={() => setTab('requests')} />}
 
       {tab === 'campaigns' && (
         <div>
