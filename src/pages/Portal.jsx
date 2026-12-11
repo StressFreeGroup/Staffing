@@ -241,7 +241,13 @@ function AdminTalent() {
 
   function startEdit(t) {
     setEditingId(t.id)
-    setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '' })
+    setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '', is_all_star: t.tier === 'all_star', editPosIds: [] })
+    // Load this talent's position IDs for inline editing
+    fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR })
+      .then(r => r.json()).then(d => { if (Array.isArray(d)) setEditRow(r => ({ ...r, editPosIds: d.map(p => p.position_id) })) }).catch(() => {})
+  }
+  function toggleEditPos(posId) {
+    setEditRow(r => ({ ...r, editPosIds: r.editPosIds.includes(posId) ? r.editPosIds.filter(x => x !== posId) : [...r.editPosIds, posId] }))
   }
   async function saveEdit(e) {
     if (e) e.stopPropagation()
@@ -251,10 +257,15 @@ function AdminTalent() {
       email: editRow.email || null,
       phone: editRow.phone || null,
       status: editRow.status || 'pending',
-      tier: editRow.tier || null,
+      tier: editRow.is_all_star ? 'all_star' : (editRow.tier || null),
       market_id: editRow.market_id ? parseInt(editRow.market_id) : null,
     }
     await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(patch) })
+    // Sync positions junction table
+    await fetch(`${SB_URL}/talent_positions?talent_id=eq.${editingId}`, { method: 'DELETE', headers: HDR })
+    if (editRow.editPosIds.length > 0) {
+      await fetch(`${SB_URL}/talent_positions`, { method: 'POST', headers: { ...HDR, Prefer: 'return=minimal' }, body: JSON.stringify(editRow.editPosIds.map(pid => ({ talent_id: editingId, position_id: pid }))) })
+    }
     setEditingId(null)
     search(page)
   }
@@ -358,11 +369,28 @@ function AdminTalent() {
                 <td><select className={s.inlineInput} value={editRow.status} onChange={e => setEditRow(r => ({ ...r, status: e.target.value }))}>
                   {['pending','active','inactive','published','do_not_hire'].map(st => <option key={st} value={st}>{statusLabel(st)}</option>)}
                 </select></td>
-                <td><select className={s.inlineInput} value={editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))}>
-                  <option value="">—</option>
-                  {['ambassador','all_star','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
-                </select></td>
-                <td className={s.posCell}>{talentPositions[t.id]?.join(', ') || <span className={s.muted} style={{ fontSize: '.72rem' }}>double-click to edit</span>}</td>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '.3rem' }}>
+                    <select className={s.inlineInput} value={editRow.is_all_star ? '' : editRow.tier} onChange={e => setEditRow(r => ({ ...r, tier: e.target.value }))} style={{ flex: 1 }}>
+                      <option value="">—</option>
+                      {['ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti}</option>)}
+                    </select>
+                    <label className={s.starToggle} title="All Star">
+                      <input type="checkbox" checked={editRow.is_all_star} onChange={e => setEditRow(r => ({ ...r, is_all_star: e.target.checked }))} hidden />
+                      <span className={editRow.is_all_star ? s.goldStar : s.goldStarOff}>&#9733;</span>
+                    </label>
+                  </div>
+                </td>
+                <td className={s.posCell}>
+                  <div className={s.inlinePosSelect}>
+                    {allPositions.map(p => (
+                      <label key={p.id} className={`${s.inlinePosChip} ${editRow.editPosIds?.includes(p.id) ? s.inlinePosActive : ''}`}>
+                        <input type="checkbox" checked={editRow.editPosIds?.includes(p.id) || false} onChange={() => toggleEditPos(p.id)} hidden />
+                        {p.name}
+                      </label>
+                    ))}
+                  </div>
+                </td>
                 <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
