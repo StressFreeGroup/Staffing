@@ -31,6 +31,7 @@
 
 /* ── Stat grid ── */
 .statGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+.statGrid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
 .stat { background: var(--bg, #fff); border: 1px solid var(--line, #eee); border-radius: 10px; padding: 1rem; text-align: center; }
 .stat strong { font-size: 1.6rem; display: block; color: var(--purple, #6c3fa0); }
 .stat span { font-size: .78rem; color: var(--muted, #888); text-transform: uppercase; letter-spacing: .03em; }
@@ -273,6 +274,7 @@ textarea.input { resize: vertical; }
   .loginSide { display: none; }
   .portalHeader h1 { font-size: 1.5rem; }
   .statGrid { grid-template-columns: repeat(2, 1fr); }
+  .statGrid4 { grid-template-columns: repeat(2, 1fr); }
   .formRow { grid-template-columns: 1fr; }
   .filterBar { flex-direction: column; }
   .table { font-size: .78rem; }

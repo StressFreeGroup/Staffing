@@ -160,15 +160,17 @@ function AdminOverview() {
 
   return (
     <div>
-      <div className={s.statGrid}>
+      <div className={s.statGrid4}>
         <div className={s.stat}><strong>{stats.talent.toLocaleString()}</strong><span>Active Talent</span></div>
         <div className={`${s.stat} ${stats.pending > 0 ? s.statAlert : ''}`}><strong>{stats.pending}</strong><span>Pending Review</span></div>
+        <div className={s.stat}><strong>{stats.shifts}</strong><span>Shifts</span></div>
+        <div className={s.stat}><strong>{stats.markets}</strong><span>Markets</span></div>
+      </div>
+      <div className={s.statGrid4}>
         <div className={s.stat}><strong>{stats.clients}</strong><span>Clients</span></div>
         <div className={s.stat}><strong>{stats.campaigns}</strong><span>Campaigns</span></div>
         <div className={`${s.stat} ${stats.reqNew > 0 ? s.statAlert : ''}`}><strong>{stats.reqNew}</strong><span>New Requests</span></div>
-        <div className={s.stat}><strong>{stats.shifts}</strong><span>Shifts</span></div>
         <div className={s.stat}><strong>{stats.reports}</strong><span>Reports</span></div>
-        <div className={s.stat}><strong>{stats.markets}</strong><span>Markets</span></div>
       </div>
     </div>
   )
