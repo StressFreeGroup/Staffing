@@ -324,3 +324,7 @@ textarea.input { resize: vertical; }
 /* Back button */
 .backBtn { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1rem; padding: .5rem .95rem .5rem .7rem; border-radius: 999px; border: 1px solid #e4dcea; background: #fff; color: var(--purple, #48025c); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
 .backBtn:hover { background: #f6f0fa; border-color: #d6c4e2; }
+
+.saveOk, .saveErr { position: sticky; top: 76px; z-index: 5; margin-bottom: .8rem; padding: .7rem 1rem; border-radius: 10px; font-size: .9rem; font-weight: 600; }
+.saveOk { background: #eaf7ef; color: #1d6b3c; }
+.saveErr { background: #fdecef; color: #a3123a; }

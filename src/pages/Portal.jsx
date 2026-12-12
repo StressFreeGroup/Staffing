@@ -298,7 +298,9 @@ function AdminTalent() {
     }
   }
 
+  const [saveMsg, setSaveMsg] = useState(null)
   function startEdit(t) {
+    setSaveMsg(null)
     setEditingId(t.id)
     setEditRow({ first_name: t.first_name || '', last_name: t.last_name || '', email: t.email || '', phone: t.phone || '', status: t.status || 'pending', tier: t.tier || '', market_id: t.market_id || '', is_all_star: !!t.is_all_star, editPosIds: [] })
     // Load this talent's position IDs for inline editing
@@ -310,17 +312,28 @@ function AdminTalent() {
   }
   async function saveEdit(e) {
     if (e) e.stopPropagation()
+    const clean = v => (v || '').trim() || null
     const patch = {
-      first_name: editRow.first_name || null,
-      last_name: editRow.last_name || null,
-      email: editRow.email || null,
-      phone: editRow.phone || null,
+      first_name: clean(editRow.first_name),
+      last_name: clean(editRow.last_name),
+      email: clean(editRow.email)?.toLowerCase() || null,
+      phone: clean(editRow.phone),
       status: editRow.status || 'pending',
       tier: editRow.tier && editRow.tier !== 'all_star' ? editRow.tier : null,
       is_all_star: !!editRow.is_all_star,
       market_id: editRow.market_id ? parseInt(editRow.market_id) : null,
     }
-    await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: HDR, body: JSON.stringify(patch) })
+    patch.updated_at = new Date().toISOString()
+    const res = await fetch(`${SB_URL}/talent?id=eq.${editingId}`, { method: 'PATCH', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify(patch) })
+    const saved = res.ok ? await res.json().catch(() => []) : []
+    if (!res.ok || !saved.length) {
+      const msg = res.ok ? 'No record was updated.' : (await res.text().catch(() => '')).slice(0, 160)
+      setSaveMsg({ id: editingId, ok: false, text: `Didn't save. ${msg}` })
+      return
+    }
+    setTalent(list => list.map(x => (x.id === editingId ? { ...x, ...saved[0] } : x)))
+    setSaveMsg({ id: editingId, ok: true, text: `Saved ${saved[0].first_name || ''} ${saved[0].last_name || ''}`.trim() })
+    setTimeout(() => setSaveMsg(m => (m && m.id === saved[0].id ? null : m)), 4000)
     // Sync positions junction table
     await fetch(`${SB_URL}/talent_positions?talent_id=eq.${editingId}`, { method: 'DELETE', headers: HDR })
     if (editRow.editPosIds.length > 0) {
@@ -370,6 +383,7 @@ function AdminTalent() {
       {profileId && <TalentProfile talentId={profileId} mode="admin" markets={marketList} onClose={() => { setProfileId(null); search(page) }} onOpenAdminTools={(tt) => { setProfileId(null); openDetail(tt) }} />}
       {selected && <TalentDetailPanel talent={selected} markets={markets} marketList={marketList} onSave={updateTalent} onDelete={deleteTalent} onClose={() => setSelected(null)} />}
 
+      {saveMsg && <div className={saveMsg.ok ? s.saveOk : s.saveErr} role="status">{saveMsg.text}</div>}
       <div className={s.attnWrap}>
         <div className={s.attnHead}>
           <h3>Requires attention</h3>
