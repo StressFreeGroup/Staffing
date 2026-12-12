@@ -272,13 +272,21 @@ export default function TalentBrowse({ session }) {
     setOpenRaw(id)
     if (typeof window === 'undefined') return
     const u = new URL(window.location.href)
+    const cur = u.searchParams.get('talent')
     if (id) u.searchParams.set('talent', id); else u.searchParams.delete('talent')
-    window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+    if (id && id !== cur) window.history.pushState({ sfsPortal: true }, '', u.pathname + u.search + u.hash)
+    else if (!id && cur && window.history.state?.sfsPortal) { window.history.back(); return }
+    else window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
   }
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const id = new URLSearchParams(window.location.search).get('talent')
-    if (id && /^[0-9a-f-]{36}$/i.test(id)) setOpenRaw(id)
+    const sync = () => {
+      const id = new URLSearchParams(window.location.search).get('talent')
+      setOpenRaw(id && /^[0-9a-f-]{36}$/i.test(id) ? id : null)
+    }
+    sync()
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
   }, [])
   const [dialog, setDialog] = useState(null) // { type, ids }
 

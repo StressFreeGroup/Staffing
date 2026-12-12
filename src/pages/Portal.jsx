@@ -109,8 +109,40 @@ function PortalLogin({ onLogin }) {
 }
 
 /* ─────────────────── ADMIN DASHBOARD ─────────────────── */
+/* Tabs are kept in the URL (?tab=) and pushed to browser history, so the
+   portal Back button and the browser's back button both return to the
+   previous view. */
+function readTab(allowed, def) {
+  if (typeof window === 'undefined') return def
+  const t = new URLSearchParams(window.location.search).get('tab')
+  return allowed.includes(t) ? t : def
+}
+function useTabHistory(allowed, def) {
+  const [tab, setRaw] = useState(() => readTab(allowed, def))
+  useEffect(() => {
+    const on = () => setRaw(readTab(allowed, def))
+    window.addEventListener('popstate', on)
+    return () => window.removeEventListener('popstate', on)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const setTab = (t) => {
+    if (typeof window === 'undefined' || t === readTab(allowed, def)) { setRaw(t); return }
+    const u = new URL(window.location.href)
+    u.searchParams.set('tab', t)
+    u.searchParams.delete('talent')
+    window.history.pushState({ sfsPortal: true }, '', u.pathname + u.search + u.hash)
+    setRaw(t)
+  }
+  return [tab, setTab]
+}
+
+function goBack() {
+  if (typeof window === 'undefined') return
+  const sameSite = document.referrer && document.referrer.startsWith(window.location.origin)
+  if (window.history.state?.sfsPortal || sameSite) window.history.back()
+  else window.location.href = '/'
+}
+
 function AdminView({ session }) {
-  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('talent') ? 'browse' : 'overview'))
   const tabs = [
     ['overview', 'Overview'],
     ['browse', 'Talent Map'],
@@ -121,6 +153,7 @@ function AdminView({ session }) {
     ['shifts', 'Shifts'],
     ['reports', 'Reports'],
   ]
+  const [tab, setTab] = useTabHistory(tabs.map(t => t[0]), typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('talent') ? 'browse' : 'overview')
 
   return (
     <div>
@@ -1702,7 +1735,7 @@ function TalentShiftsTab({ talentId, marketId, myShifts }) {
 
 function TalentView({ session, onUpdate }) {
   const t = session.profile
-  const [tab, setTab] = useState('profile')
+  const [tab, setTab] = useTabHistory(['profile', 'shifts', 'recaps', 'edit'], 'profile')
   const [showFull, setShowFull] = useState(false)
   const [market, setMarket] = useState(null)
   const [shifts, setShifts] = useState([])
@@ -1988,7 +2021,7 @@ function TalentView({ session, onUpdate }) {
 /* ─────────────────── CLIENT DASHBOARD ─────────────────── */
 function ClientView({ session }) {
   const c = session.profile
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useTabHistory(['overview', 'campaigns', 'shifts', 'requests', 'talent', 'shortlist', 'reports'], 'overview')
   const [campaigns, setCampaigns] = useState([])
   const [requests, setRequests] = useState([])
   const [reports, setReports] = useState([])
@@ -2491,6 +2524,10 @@ export default function Portal({ initialView }) {
     <section className={s.section}>
       <div className="container">
         {/* Header with session info */}
+        <button type="button" className={s.backBtn} onClick={goBack} aria-label="Go back to the previous page">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          Back
+        </button>
         <div className={s.portalHeader}>
           <div>
             <h1>Portal</h1>

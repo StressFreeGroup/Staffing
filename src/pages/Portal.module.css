@@ -320,3 +320,7 @@ textarea.input { resize: vertical; }
 .attnOn strong, .attnOn .attnLabel, .attnOn .attnHint { color: #fff; }
 .b_declined { background: #fff4e5; color: #a15c00; }
 @media (max-width: 900px) { .attnGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Back button */
+.backBtn { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1rem; padding: .5rem .95rem .5rem .7rem; border-radius: 999px; border: 1px solid #e4dcea; background: #fff; color: var(--purple, #48025c); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
+.backBtn:hover { background: #f6f0fa; border-color: #d6c4e2; }
