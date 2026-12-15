@@ -1,18 +1,12 @@
 import { useState, useEffect } from 'react'
-import { ROLE_FILTER } from './TalentProfile'
+import { ROLE_FILTER, CORE_ROLES } from './TalentProfile'
 import s from './JoinPage.module.css'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGVkend3Znpxa3NhcHJlcWZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDA2NTAsImV4cCI6MjExMTY3NjY1MH0.0c9735D4r__Sa_90-T3EdKh7ePSEE7Hy0m0YjaEHfBA'
 const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }
 
-const SKILLS = [
-  'Brand Ambassador', 'Promotional Model', 'Product Sampling', 'Event Staff',
-  'Bartender', 'Server', 'Barista', 'Conventions / Trade Show Staff',
-  'Street Team', 'Festival Staff', 'Emcee / Host', 'Demo Specialist',
-  'Merchandiser', 'Field Manager', 'Team Lead', 'Photographer',
-  'Videographer', 'Setup / Teardown', 'Warehouse', 'Driver',
-]
+const SKILLS = CORE_ROLES
 
 function ChipSelect({ options, selected, onChange, label }) {
   function toggle(opt) {

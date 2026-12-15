@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ROLE_FILTER } from './TalentProfile'
+import { ROLE_FILTER, CORE_ROLES } from './TalentProfile'
 import s from './UpdateProfile.module.css'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
@@ -8,7 +8,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const ROLE_CHOICES = ['Brand Ambassador', 'Spokesmodel', 'Promotional Model', 'Team Lead', 'Event Manager', 'Market Manager', 'Educator', 'Conventions / Trade Show Staff', 'Bartender', 'Sampling / Demo Specialist', 'Emcee / Host', 'Driver', 'DJ', 'Tour Staff', 'Security', 'Labor']
+const ROLE_CHOICES = CORE_ROLES
 
 const get = (u) => fetch(u, { headers: HDR }).then((r) => (r.ok ? r.json() : []))
 
