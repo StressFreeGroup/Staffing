@@ -10,6 +10,8 @@ const BUCKET = 'talent-files'
 
 /* Roles Mike staffs most, shown first. Everything else in the positions table follows. */
 export const CORE_ROLES = ['Market Manager', 'Event Manager', 'Team Lead', 'Brand Ambassador', 'Spokesmodel', 'Educator', 'Conventions / Trade Show Staff', 'Bartender', 'Security', 'Driver', 'Labor', 'DJ', 'Tour Staff']
+/* PostgREST filter so every role picker only offers the roles Stress Free Staffing books. */
+export const ROLE_FILTER = 'name=in.(' + CORE_ROLES.map((n) => encodeURIComponent(`"${n}"`)).join(',') + ')'
 
 /* Photo categories in display order. Each kind maps to one gallery group. */
 const PHOTO_GROUPS = [
@@ -97,7 +99,7 @@ export default function TalentProfile({
       getJson(`${SB_URL}/talent_positions?talent_id=eq.${talentId}&select=position_id`),
       getJson(`${SB_URL}/talent_markets?talent_id=eq.${talentId}&select=market_id`),
       getJson(`${SB_URL}/talent_programs?talent_id=eq.${talentId}&select=program_id,role,year,notes,program:program_id(id,name,client,year)`),
-      getJson(`${SB_URL}/positions?select=id,name,category&order=name`),
+      getJson(`${SB_URL}/positions?select=id,name,category&order=name&${ROLE_FILTER}`),
       canEdit ? getJson(`${SB_URL}/programs?select=id,name,client,year&order=name`) : Promise.resolve([]),
     ])
     const row = rows[0]

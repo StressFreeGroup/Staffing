@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { ROLE_FILTER } from './TalentProfile'
 import s from './JoinPage.module.css'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
@@ -60,7 +61,7 @@ export default function JoinPage() {
     if (typeof window === 'undefined') return
     Promise.all([
       fetch(`${SB_URL}/markets?select=id,name,state&order=name`, { headers: HDR }).then(r => r.json()),
-      fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/positions?select=*&order=category,name&${ROLE_FILTER}`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
     ]).then(([mkts, pos, ind]) => {
       if (Array.isArray(mkts)) setMarkets(mkts)

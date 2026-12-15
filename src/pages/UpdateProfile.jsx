@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ROLE_FILTER } from './TalentProfile'
 import s from './UpdateProfile.module.css'
 
 const SB_URL = 'https://jutedzwwfzqksapreqfb.supabase.co/rest/v1'
@@ -37,7 +38,7 @@ export default function UpdateProfile() {
     Promise.all([
       get(`${SB_URL}/talent?id=eq.${id}&select=id,first_name,last_name,location,market_id,available_travel,bio,bio_draft,social_instagram,social_tiktok,social_linkedin,social_facebook,social_other,website,photo_url,status&limit=1`),
       get(`${SB_URL}/markets?select=id,name,state&order=name`),
-      get(`${SB_URL}/positions?select=id,name&order=name`),
+      get(`${SB_URL}/positions?select=id,name&order=name&${ROLE_FILTER}`),
       get(`${SB_URL}/talent_positions?talent_id=eq.${id}&select=position_id`),
     ]).then(([rows, mk, pos, tp]) => {
       const row = rows[0]

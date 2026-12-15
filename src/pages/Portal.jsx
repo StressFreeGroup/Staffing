@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import s from './Portal.module.css'
 import TalentBrowse from './TalentBrowse'
-import TalentProfile from './TalentProfile'
+import TalentProfile, { ROLE_FILTER } from './TalentProfile'
 import EventReportForm, { EventReportView } from './EventReport'
 import ClientDashboard from './ClientDashboard'
 
@@ -248,7 +248,7 @@ function AdminTalent() {
         const m = {}; if (Array.isArray(d)) { d.forEach(x => { m[x.id] = `${x.name}${x.state ? ', ' + x.state : ''}` }); setMarketList(d) }
         setMarkets(m)
       }).catch(() => {})
-    fetch(`${SB_URL}/positions?select=id,name,category&order=category,name`, { headers: HDR })
+    fetch(`${SB_URL}/positions?select=id,name,category&order=category,name&${ROLE_FILTER}`, { headers: HDR })
       .then(r => r.json()).then(d => { if (Array.isArray(d)) setAllPositions(d) }).catch(() => {})
   }, [])
 
@@ -624,7 +624,7 @@ function TalentDetailPanel({ talent: t, markets, marketList, onSave, onDelete, o
   useEffect(() => {
     loadAttachments()
     Promise.all([
-      fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+      fetch(`${SB_URL}/positions?select=*&order=category,name&${ROLE_FILTER}`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR }).then(r => r.json()),
       fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&select=industry_id`, { headers: HDR }).then(r => r.json()),
@@ -1802,7 +1802,7 @@ function TalentView({ session, onUpdate }) {
       const [mktData, shiftData, posData, indData, myPosData, myIndData] = await Promise.all([
         t.market_id ? fetch(`${SB_URL}/markets?id=eq.${t.market_id}&select=*&limit=1`, { headers: HDR }).then(r => r.json()) : [],
         fetch(`${SB_URL}/shifts?talent_id=eq.${t.id}&select=*,campaign:campaign_id(name)&order=date.desc`, { headers: HDR }).then(r => r.json()),
-        fetch(`${SB_URL}/positions?select=*&order=category,name`, { headers: HDR }).then(r => r.json()),
+        fetch(`${SB_URL}/positions?select=*&order=category,name&${ROLE_FILTER}`, { headers: HDR }).then(r => r.json()),
         fetch(`${SB_URL}/industries?select=*&order=name`, { headers: HDR }).then(r => r.json()),
         fetch(`${SB_URL}/talent_positions?talent_id=eq.${t.id}&select=position_id`, { headers: HDR }).then(r => r.json()),
         fetch(`${SB_URL}/talent_industries?talent_id=eq.${t.id}&select=industry_id`, { headers: HDR }).then(r => r.json()),
