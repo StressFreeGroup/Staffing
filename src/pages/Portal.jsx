@@ -310,6 +310,21 @@ function AdminTalent() {
   function toggleEditPos(posId) {
     setEditRow(r => ({ ...r, editPosIds: r.editPosIds.includes(posId) ? r.editPosIds.filter(x => x !== posId) : [...r.editPosIds, posId] }))
   }
+  async function quickToggleActive(t) {
+    const prev = t.status
+    const next = prev === 'active' ? 'pending' : 'active'
+    setTalent(list => list.map(x => (x.id === t.id ? { ...x, status: next } : x)))
+    const res = await fetch(`${SB_URL}/talent?id=eq.${t.id}`, { method: 'PATCH', headers: { ...HDR, Prefer: 'return=representation' }, body: JSON.stringify({ status: next, updated_at: new Date().toISOString() }) })
+    const saved = res.ok ? await res.json().catch(() => []) : []
+    const name = `${t.first_name || ''} ${t.last_name || ''}`.trim()
+    if (!res.ok || !saved.length) {
+      setTalent(list => list.map(x => (x.id === t.id ? { ...x, status: prev } : x)))
+      setSaveMsg({ id: t.id, ok: false, text: `Couldn't change ${name}'s status.` })
+      return
+    }
+    setSaveMsg({ id: t.id, ok: true, text: next === 'active' ? `${name} is now active` : `${name} set back to pending` })
+    setTimeout(() => setSaveMsg(m => (m && m.id === t.id ? null : m)), 3000)
+  }
   async function saveEdit(e) {
     if (e) e.stopPropagation()
     const clean = v => (v || '').trim() || null
@@ -426,7 +441,7 @@ function AdminTalent() {
         <table className={s.table}>
           <thead>
             <tr>
-              {[['name','Name'],['email','Email'],['phone','Phone'],['market','Market'],['status','Status'],['tier','Tier'],['positions','Positions'],['source','Source']].map(([key,label]) => {
+              {[['name','Name'],['email','Email'],['phone','Phone'],['market','Market'],['status','Status'],['tier','Tier'],['positions','Positions']].map(([key,label]) => {
                 const dbCol = SORT_MAP[key] || key
                 const active = sort.col === dbCol
                 return <th key={key} className={s.sortTh} onClick={() => toggleSort(key)}>{label} <span className={s.sortArrow}>{active ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span></th>
@@ -443,7 +458,6 @@ function AdminTalent() {
                 <option value="">All</option>
                 {['all_star','ambassador','lead','manager','specialist'].map(ti => <option key={ti} value={ti}>{ti === 'all_star' ? 'All Star' : ti}</option>)}
               </select></td>
-              <td></td>
               <td></td>
               <td><button className={s.miniBtnGhost} onClick={() => { setColFilters({ name: '', email: '', phone: '', tier: '' }); setTimeout(() => search(0), 0) }} style={{ fontSize: '.65rem' }}>Clear</button></td>
             </tr>
@@ -481,7 +495,6 @@ function AdminTalent() {
                     ))}
                   </div>
                 </td>
-                <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
                     <button className={s.miniBtn} onClick={saveEdit}>Save</button>
@@ -494,17 +507,30 @@ function AdminTalent() {
             ) : (
               <tr key={t.id} className={`${t.admin_only ? s.rowDim : ''} ${t.status === 'do_not_hire' ? s.rowDnh : ''}`} onClick={() => startEdit(t)} onDoubleClick={() => openDetail(t)} style={{ cursor: 'cell' }}>
                 <td><div className={s.nameCell}>{photos[t.id] ? <img src={photos[t.id]} className={s.miniPhoto} alt="" /> : <span className={s.miniPhotoEmpty}>{(t.first_name?.[0] || '').toUpperCase()}</span>}<strong>{t.first_name} {t.last_name || ''}</strong>{t.is_all_star && <span className={s.allStarBadge} title="All Star">&#9733; All Star</span>}</div></td>
-                <td>{t.email || '—'}</td>
+                <td className={s.emailCell}>{t.email ? <>{t.email.split('@')[0]}<wbr />@{t.email.split('@').slice(1).join('@')}</> : '—'}</td>
                 <td>{t.phone || '—'}</td>
                 <td>{t.market_id ? (markets[t.market_id] || t.market_id) : (t.location || '—')}</td>
-                <td><Badge status={t.status} /></td>
+                <td>
+                  <div className={s.statusToggleCell}>
+                    <Badge status={t.status} />
+                    {t.status !== 'do_not_hire' && t.status !== 'declined' && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={t.status === 'active'}
+                        title={t.status === 'active' ? 'Set back to pending' : 'Activate'}
+                        className={`${s.switch} ${t.status === 'active' ? s.switchOn : ''}`}
+                        onClick={e => { e.stopPropagation(); quickToggleActive(t) }}
+                        onDoubleClick={e => e.stopPropagation()}
+                      ><span className={s.switchKnob} /></button>
+                    )}
+                  </div>
+                </td>
                 <td>{t.tier ? statusLabel(t.tier) : '—'}</td>
                 <td className={s.posCell}>{talentPositions[t.id]?.length > 0 ? talentPositions[t.id].join(', ') : '—'}</td>
-                <td className={s.sourceCell}>{t.source?.join(', ') || '—'}</td>
                 <td>
                   <div className={s.actionBtns}>
                     <button className={s.miniBtn} onClick={e => { e.stopPropagation(); setProfileId(t.id) }} title="Open full profile">Open</button>
-                    {t.status !== 'active' && <button className={s.miniBtn} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'active' }) }}>Activate</button>}
                     {t.status !== 'inactive' && <button className={s.miniBtnGhost} onClick={e => { e.stopPropagation(); updateTalent(t.id, { status: 'inactive' }) }}>Archive</button>}
                   </div>
                 </td>

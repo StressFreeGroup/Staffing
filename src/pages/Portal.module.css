@@ -328,3 +328,13 @@ textarea.input { resize: vertical; }
 .saveOk, .saveErr { position: sticky; top: 76px; z-index: 5; margin-bottom: .8rem; padding: .7rem 1rem; border-radius: 10px; font-size: .9rem; font-weight: 600; }
 .saveOk { background: #eaf7ef; color: #1d6b3c; }
 .saveErr { background: #fdecef; color: #a3123a; }
+
+/* Quick active toggle in talent list */
+.statusToggleCell { display: flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.switch { position: relative; flex: 0 0 auto; width: 34px; height: 20px; border-radius: 999px; border: 0; padding: 0; background: #d9d3e3; cursor: pointer; transition: background .15s; }
+.switch:hover { background: #c7bdd6; }
+.switchOn, .switchOn:hover { background: var(--purple, #4b1f6f); }
+.switchKnob { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.switchOn .switchKnob { transform: translateX(14px); }
+.switch:focus-visible { outline: 2px solid var(--purple, #4b1f6f); outline-offset: 2px; }
+.emailCell { max-width: 210px; overflow-wrap: anywhere; }
