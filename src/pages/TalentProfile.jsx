@@ -9,7 +9,7 @@ const HDR = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type':
 const BUCKET = 'talent-files'
 
 /* Roles Mike staffs most, shown first. Everything else in the positions table follows. */
-export const CORE_ROLES = ['Brand Ambassador', 'Trade Show Staff', 'Promotional Model', 'Educator / Product Specialist', 'Street Team', 'Tour Staff', 'Bartender', 'Server', 'Account Manager', 'Market Manager', 'Team Lead', 'Driver', 'Labor', 'Security', 'DJ', 'Emcee / Host', 'Photographer', 'Videographer', 'Actor']
+export const CORE_ROLES = ['Brand Ambassador', 'Trade Show Staff', 'Promotional Model', 'Educator / Product Specialist', 'Street Team', 'Tour Staff', 'Bartender', 'Server', 'Account Manager', 'Market Manager', 'Event Manager', 'Team Lead', 'Driver', 'Labor', 'Security', 'DJ', 'Emcee / Host', 'Photographer', 'Videographer', 'Actor']
 /* PostgREST filter so every role picker only offers the roles Stress Free Staffing books. */
 export const ROLE_FILTER = 'name=in.(' + CORE_ROLES.map((n) => encodeURIComponent(`"${n}"`)).join(',') + ')'
 
